@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NUMBERBLOB_RESPONSES, createBlobDialogue, getNumberblobVoiceProfile, toNumberblobSpeech } from '../dist/numberblob-dialogue.js';
+import { CHARACTERS } from '../dist/character-data.js';
 import { getVoiceProfile } from '../dist/voice-profiles.js';
 import { toSpokenMath } from '../dist/speech.js';
 
@@ -117,9 +118,9 @@ test('missing robot voices fall back to recognized English readers at a gentle r
 
 test('Numberblob voice selection cannot change the ordinary Numberblocks voice profiles', () => {
   const available = [fred, zarvox, samantha, voice('Karen', 'en-AU')];
-  const before = Array.from({ length: 51 }, (_, number) => getVoiceProfile(number, available));
+  const before = CHARACTERS.map(({ number }) => getVoiceProfile(number, available));
   for (let index = 0; index < 100; index++) getNumberblobVoiceProfile(available, index);
-  for (let number = 0; number <= 50; number++) {
+  for (let number = 0; number <= CHARACTERS.at(-1).number; number++) {
     assert.deepEqual(getVoiceProfile(number, available), before[number]);
     assert.notEqual(before[number].voice, fred);
     assert.notEqual(before[number].voice, zarvox);

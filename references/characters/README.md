@@ -24,6 +24,19 @@ Original images supplied by the user for NumberTown character refinement. Keep t
 
 - [41-50-toys](41-50-toys.png) — `codex-clipboard-094a676b-4be3-47e1-87be-61b12ba105d3.png`
 
+## Fifty-One through Sixty
+
+Reference images supplied on December 5, 2026, preserved unchanged:
+
+- [51–59 tall arrangements](51-59-tall-arrangements.png)
+- [51–59 alternate arrangements](51-59-alternate-arrangements.png)
+- [Fifty-Nine's magnet](59-magnet.png)
+- [Sixty's purple body and side eyes](60-purple.png)
+
+The supplied illustrations take priority for their colors and distinctive details. Different drawings show alternative arrangements; the game keeps exactly the named number of face-connected unit cubes in every arrangement. Decorative hats, masks, and other accessories do not count as cubes. Fifty-Nine's gray U-shaped magnet is part of its nine gray cubes; colored pole caps and the eye band are decorations.
+
+For the three characters missing from these images, supplementary appearance references were consulted: [Fifty-Four](https://numberblocks.fandom.com/wiki/Fifty-Four), [Fifty-Five](https://numberblocks.fandom.com/wiki/Fifty-Five), and [Fifty-Six](https://numberblocks.fandom.com/wiki/Fifty-Six). These support the grid-game bow tie, staircase hero mask, and rainbow-spiked mask respectively. The references include fan interpretations; NumberTown's larger playful transformations are game designs, not claims about official poses.
+
 ## Earlier attachments no longer on disk
 
 - 01-05: `codex-clipboard-ba18e5d7-1545-4197-8d77-4c1205c7602f.png`

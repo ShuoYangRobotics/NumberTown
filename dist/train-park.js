@@ -97,13 +97,16 @@ export function boardingPoint(state) {
       if (!blocked(x, z, radius)) return { x, z };
     }
   }
-  // A fifty-wide body cannot fit between the northern rail and the mountains.
-  // Step off beside a nearby bend where the outside verge becomes wider.
-  for(let distance=12;distance<=96;distance+=6)for(const direction of [-1,1]){
+  // Long horizontal forms cannot fit between the northern rail and mountains.
+  // Let the local bend search grow with the body's diameter: Sixty's widest
+  // form needs about 106 units from the northernmost rail to a clear verge.
+  const maxExitDistance = radius * 2 + 64;
+  const searchDistance = Math.max(96, Math.ceil(maxExitDistance / 6) * 6);
+  for(let distance=12;distance<=searchDistance;distance+=6)for(const direction of [-1,1]){
     const nearby=trainPose(pose.progress+direction*distance/TRAIN_TRACK_LENGTH);
     for(const extra of [0,2,4]){
       const point={x:nearby.x+nearby.outward.x*(offset+extra),z:nearby.z+nearby.outward.z*(offset+extra)};
-      if(Math.hypot(point.x-pose.x,point.z-pose.z)<=radius+64&&!blocked(point.x,point.z,radius))return point;
+      if(Math.hypot(point.x-pose.x,point.z-pose.z)<=maxExitDistance&&!blocked(point.x,point.z,radius))return point;
     }
   }
   return { x: pose.x + pose.outward.x * (offset + 10), z: pose.z + pose.outward.z * (offset + 10) };

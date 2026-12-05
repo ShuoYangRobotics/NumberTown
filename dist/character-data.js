@@ -8,6 +8,8 @@ const THIRTY = '#fff387';
 const THIRTY_EDGE = '#c7b64a';
 const FORTY = '#b0ed91';
 const FORTY_EDGE = '#69b95b';
+const FIFTY = '#9be4eb';
+const FIFTY_EDGE = '#529ea8';
 
 function grid(columns, rows, color, outline) {
   return Array.from({ length: columns * rows }, (_, index) => {
@@ -124,6 +126,23 @@ export const CHARACTERS = Object.freeze([
   character(48, 'Forty-Eight', FORTY, '#8739a3', 'A wide cheerful rectangle with eight pink blocks and playful purple glasses.', grid(8,6,(_,y)=>y===5?'#e533a8':FORTY,FORTY_EDGE)),
   character(49, 'Forty-Nine', FORTY, '#38734a', 'A seven-by-seven square with a thoughtful gray nine and rainbow combs.', grid(7,7,(x,y)=>x>=2&&x<=4&&y>=2&&y<=4?['#b5bab7','#a0a6a2','#7f8881'][y-2]:FORTY,FORTY_EDGE)),
   character(50, 'Fifty', '#84d3dc', '#347487', 'Five bright blue tens, a golden star, and a sweeping showtime smile.', grid(5,10,'#84d3dc','#5099a3')),
+  character(51, 'Fifty-One', FIFTY, '#ad303a', 'Fifty blue blocks, one red block, and a collection of colorful triangles.', grid(3,17,(x,y)=>x===1&&y===15?'#ed3943':FIFTY,FIFTY_EDGE)),
+  character(52, 'Fifty-Two', FIFTY, '#74441f', 'A top-hatted showtime friend with two orange blocks and a smart suit.', grid(4,13,(x,y)=>y===12&&(x===1||x===2)?'#ff9e26':FIFTY,FIFTY_EDGE)),
+  character(53, 'Fifty-Three', FIFTY, '#919b26', 'Fifty blue blocks with three sunny yellow blocks on top.', [
+    ...grid(5,10,FIFTY,FIFTY_EDGE),...grid(3,1,'#edda29','#b4a624').map(cell=>({...cell,x:cell.x+1,y:10})),
+  ]),
+  character(54, 'Fifty-Four', FIFTY, '#286b9a', 'A nine-by-six games friend with blue square glasses and a dice bow tie.', grid(9,6,(x,y)=>[3,4].includes(x)&&y>=4?'#57c548':FIFTY,FIFTY_EDGE)),
+  character(55, 'Fifty-Five', '#a8e3f3', '#269ab5', 'Ten staircase steps and a red-edged white superhero mask.', Array.from({length:10},(_,x)=>Array.from({length:x+1},(_,y)=>({x,y,color:x===9&&y>=5?'#2bc4dc':'#a8e3f3',outline:FIFTY_EDGE}))).flat()),
+  character(56, 'Fifty-Six', FIFTY, '#6e36a3', 'Six purple blocks, six helping arms, and a rainbow superhero mask.', [
+    ...grid(5,10,FIFTY,FIFTY_EDGE),...grid(3,2,'#6840bb','#4f3097').map(cell=>({...cell,x:cell.x+1,y:cell.y+10})),
+  ]),
+  character(57, 'Fifty-Seven', FIFTY, '#763897', 'A tall rainbow friend with seven colorful blocks and purple zigzag eyebrows.', grid(3,19,(x,y)=>y===18?RAINBOW[x]:y===17?RAINBOW[5-x]:y===16&&x===0?RAINBOW[6]:FIFTY,FIFTY_EDGE)),
+  character(58, 'Fifty-Eight', FIFTY, '#ae347e', 'Fifty blue blocks and eight pink blocks tucked into a playful notch.', grid(6,10,(x,y)=>[2,3].includes(x)&&y>=5?'#ed33ad':FIFTY,FIFTY_EDGE).filter(cell=>!(cell.y===9&&[2,3].includes(cell.x)))),
+  character(59, 'Fifty-Nine', FIFTY, '#484f59', 'A friendly horseshoe magnet with nine gray blocks and red and blue poles.', [
+    ...grid(5,10,FIFTY,FIFTY_EDGE),...grid(5,1,'#a8acab','#737d7d').map(cell=>({...cell,y:10})),
+    ...[0,4].flatMap(x=>[11,12].map(y=>({x,y,color:x===0?'#b9bdbc':'#747c7c',outline:'#737d7d'}))),
+  ]),
+  character(60, 'Sixty', '#a56be8', '#6d35a6', 'Six purple tens with bright red eyelashes and a warm pink smile.', grid(6,10,'#a56be8','#7946b5')),
 ]);
 const CHARACTERS_BY_NUMBER = new Map(CHARACTERS.map(character => [character.number, character]));
 

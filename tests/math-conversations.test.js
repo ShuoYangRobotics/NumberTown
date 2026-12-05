@@ -18,8 +18,8 @@ function verify(text, selected, nearby) {
   assert.doesNotMatch(toSpokenMath(text), /[×+÷=]|\d\s*-\s*\d/);
 }
 
-test('all pairs of Zero through Fifty have truthful arithmetic using only those two identities', () => {
-  assert.equal(CHARACTERS.length, 51);
+test('all pairs of Zero through Sixty have truthful arithmetic using only those two identities', () => {
+  assert.equal(CHARACTERS.length, 61);
   for (const { number: a } of CHARACTERS) for (const { number: b } of CHARACTERS) {
     const facts = getMathConversationFacts(a, b);
     assert.ok(Object.isFrozen(facts));
@@ -63,7 +63,7 @@ test('a valid nearby number guarantees conversational math, all moods survive, a
 });
 
 test('Zero is a real conversation partner and never introduces division by zero', () => {
-  for (const number of [1, 5, 30, 50]) for (const pair of [[0, number], [number, 0]]) {
+  for (const number of [1, 5, 30, 50, 51, 60]) for (const pair of [[0, number], [number, 0]]) {
     const facts = getMathConversationFacts(...pair);
     assert.ok(facts.includes(`0 divided by ${number} is 0.`));
     assert.ok(facts.every(text => !/divided by 0\b|Infinity|NaN/.test(text)));
@@ -73,7 +73,7 @@ test('Zero is a real conversation partner and never introduces division by zero'
 });
 
 test('invalid and self-neighbors fall back to solo math and proximity never changes ordinary dialogue', () => {
-  const invalid = [-1, 51, 3.5, NaN, Infinity, undefined, null, '', ' ', true, {}, [], Symbol('invalid')];
+  const invalid = [-1, CHARACTERS.at(-1).number + 1, 3.5, NaN, Infinity, undefined, null, '', ' ', true, {}, [], Symbol('invalid')];
   for (const nearbyNumber of [...invalid, 30]) {
     assert.deepEqual(getMathConversationFacts(30, nearbyNumber), []);
     assert.deepEqual(chooseRemark(30, { math: true, nearbyNumber }, () => .3), chooseRemark(30, { math: true }, () => .3));

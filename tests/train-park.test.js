@@ -124,7 +124,7 @@ test('arc-length travel has constant speed and holding boost doubles it exactly'
 
 test('ellipse normals point outside and safe exits stay local at every part of the loop', () => {
   const radii = [...new Set(CHARACTERS.flatMap(character => getCharacterArrangements(character.number).map(form => getCharacterMetrics(form).radius)))];
-  assert.ok(Math.max(...radii) >= 25, 'the audit must include the fifty-wide form');
+  assert.ok(Math.max(...radii) >= 30, 'the audit must include the sixty-wide form');
   for (let i = 0; i < 1024; i++) {
     const progress = i / 1024, pose = trainPose(progress);
     close(ellipseLevel(pose.x, pose.z), 1, 1e-10);
@@ -134,12 +134,28 @@ test('ellipse normals point outside and safe exits stay local at every part of t
       const point = boardingPoint({ progress, riderRadius: radius });
       assert.ok(ellipseLevel(point.x, point.z) > 1, 'exit is inside the moving railway');
       assert.equal(collides(point.x, point.z, allObstacles, WORLD, radius), false, `blocked exit at ${progress}, radius ${radius}`);
-      assert.ok(Math.hypot(point.x - pose.x, point.z - pose.z) <= radius + 64, 'leaving jumps beyond the nearby bend');
+      assert.ok(Math.hypot(point.x - pose.x, point.z - pose.z) <= radius * 2 + 64, 'leaving jumps beyond a nearby bend for the body size');
       // Its entire circular footprint stays beyond the rail and the train body.
       for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 8) {
         assert.ok(ellipseLevel(point.x + Math.cos(angle) * radius, point.z + Math.sin(angle) * radius) > 1.006, 'exiting character overlaps the train track');
       }
     }
+  }
+});
+
+test('Sixty can leave and reboard at the narrow northern verge in its longest arrangement', () => {
+  const form = getCharacterArrangements(60).find(form => form.width === 60 && form.height === 1);
+  assert.ok(form);
+  const radius = getCharacterMetrics(form).radius;
+  for (const progress of [.2333984375, .25, .2666015625]) {
+    const state = { ...createTrainState(), progress }, pose = trainPose(state);
+    const player = { ...boardingPoint({ ...state, riderRadius: radius }), number: 60, radius };
+    assert.equal(boardTrain(state, player), true);
+    const exit = leaveTrain(state);
+    assert.equal(collides(exit.x, exit.z, allObstacles, WORLD, radius), false);
+    assert.ok(Math.hypot(exit.x - pose.x, exit.z - pose.z) < 125, 'the train remains close enough to reboard at this bend');
+    assert.equal(boardTrain(state, { ...player, ...exit }), true);
+    assert.equal(state.progress, progress, 'disembarking must not move the train');
   }
 });
 

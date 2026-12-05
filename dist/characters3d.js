@@ -108,7 +108,7 @@ function goldenGrid(body, data) {
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normalData, 3));
   geometry.setIndex(indices);
-  const grid = mesh(geometry, data.number===50?'#478d98':data.number>=40?'#5da556':data.number>=31?'#b7a63f':'#b47a2e', 'raised golden unit grid');
+  const grid = mesh(geometry, data.number===60?'#7946b5':data.number>=50?'#478d98':data.number>=40?'#5da556':data.number>=31?'#b7a63f':'#b47a2e', 'raised golden unit grid');
   grid.castShadow = false; body.add(grid);
 }
 function outlineBody(body, data) {
@@ -398,6 +398,16 @@ function faceLayout(data) {
   if (n === 48) Object.assign(result, { eyeY:FEET+3.87, mouthY:FEET+2.97, gap:.55, size:.36, mouth:1.10 });
   if (n === 49) Object.assign(result, { eyeY:FEET+3.75, mouthY:FEET+2.94, gap:.55, size:.31, mouth:.87 });
   if (n === 50) Object.assign(result, { eyeY:FEET+7.48, mouthY:FEET+6.43, gap:.95, size:.35, mouth:1.14 });
+  if (n === 51) Object.assign(result, { eyeY:FEET+2.38, mouthY:FEET+1.44, gap:.64, size:.43, mouth:.78 });
+  if (n === 52) Object.assign(result, { eyeY:FEET+3.18, mouthY:FEET+2.36, gap:.57, size:.34, mouth:.82 });
+  if (n === 53) Object.assign(result, { eyeY:FEET+1.18, mouthY:FEET+.59, gap:.43, size:.29, mouth:.72 });
+  if (n === 54) Object.assign(result, { eyeY:FEET+4.12, mouthY:FEET+3.13, gap:.85, size:.42, mouth:1.10 });
+  if (n === 55) Object.assign(result, { x:2.45, eyeY:FEET+3.15, mouthY:FEET+2.30, gap:.58, size:.35, mouth:.96 });
+  if (n === 56) Object.assign(result, { eyeY:FEET+7.63, mouthY:FEET+6.75, gap:.66, size:.38, mouth:1.02 });
+  if (n === 57) Object.assign(result, { eyeY:FEET+3.55, mouthY:FEET+2.18, gap:.65, size:.43, mouth:.80 });
+  if (n === 58) Object.assign(result, { eyeY:FEET+1.78, mouthY:FEET+.93, gap:.64, size:.40, mouth:.92 });
+  if (n === 59) Object.assign(result, { eyeY:FEET+8.45, mouthY:FEET+7.22, gap:.73, size:.42, mouth:1.14 });
+  if (n === 60) Object.assign(result, { x:0, eyeY:FEET+8.15, mouthY:FEET+6.55, gap:3.06, size:.31, mouth:1.40 });
   return result;
 }
 const faceTransforms = new WeakMap();
@@ -422,8 +432,8 @@ function faceTransform(data) {
   const original=getCharacterDefinition(data.number),source=faceLayout(original);
   if(!isTransformed(data))return{source,scale:1,x:0,y:0,z:(bodyDepth(data)-1)/2};
   if(faceTransforms.has(data))return faceTransforms.get(data);
-  const halfWidth=Math.max(source.gap+Math.max(source.size*1.6,original.number===50?.73:.5),source.mouth*.6);
-  const above=original.number===25?1.2:original.number===50?1.2:[40,42,48].includes(original.number)?1.1:[21,36,45].includes(original.number)?.98:source.size*1.9+.15;
+  const halfWidth=Math.max(source.gap+Math.max(source.size*1.6,original.number===50?.73:.5),source.mouth*.6,original.number===59?2.5:original.number===56?2.15:original.number===55?1.62:0);
+  const above=original.number===56?1.8:original.number===25?1.2:original.number===50?1.2:[40,42,48,55,57,58].includes(original.number)?1.1:[21,36,45].includes(original.number)?.98:source.size*1.9+.15;
   const lower=source.mouthY-source.mouth*.5-.07,upper=source.eyeY+above;
   const visible=frontCells(data),front=new Map(visible.map(cell=>[`${cell.x},${cell.y}`,cell.z??0]));
   let best=null;
@@ -461,6 +471,21 @@ export function getCharacterFaceLayout(number,definition){
 }
 function eyeDecorations(parent, data, f) {
   const n = data.number;
+  if(n===56){
+    box(parent,f.x,f.eyeY,.533,2.55,.33,.06,'#d12c93','magenta superhero mask bridge');
+    for(const side of[-1,1])for(let index=0;index<4;index++){
+      const x=f.x+side*(.82+index*.20),y=f.eyeY+.48+index*.15;
+      const spike=polygon(parent,[[side*-.18,0],[side*.17,0],[side*.39,.61]],.075,RAINBOW[(side<0?index:7-index)%7],x,y,.52,'rainbow mask spike');
+      spike.userData.spikeIndex=(side<0?0:4)+index;
+    }
+  }
+  if(n===59){
+    for(const side of[-1,1])box(parent,f.x+side*1.25,f.eyeY,.529,2.5,.58,.075,side<0?'#e94546':'#3553ba','magnet eye band');
+    for(const side of[-1,1]){
+      box(parent,f.x+side*2.04,f.eyeY,.616,.30,.075,.035,'#fffaf1',side<0?'positive pole horizontal':'negative pole sign');
+      if(side<0)box(parent,f.x+side*2.04,f.eyeY,.62,.075,.30,.035,'#fffaf1','positive pole vertical');
+    }
+  }
   const positions = n === 1 ? [f.x] : [f.x - f.gap, f.x + f.gap];
   for (let index = 0; index < positions.length; index++) {
     const x = positions[index];
@@ -528,6 +553,38 @@ function eyeDecorations(parent, data, f) {
     if(n===50&&index===0){
       const decoration=star(parent,x,f.eyeY,.565,.72,.39,'#e9bf59',5,Math.PI/2);decoration.name='fifty golden eye star';
     }
+    if([51,53,57,59,60].includes(n)){
+      const color=n===51?'#c72f37':n===53?(index?'#bab231':'#5ebfdb'):n===57?'#763897':n===59?'#bc3646':'#e13234';
+      const rim=ring(parent,x,f.eyeY,.601,f.size*1.16,f.size*(n===57?1.63:1.17),n===51||n===60?.063:.048,color);
+      rim.name=n===60?'external red eye rim':n===59?'magnet red eye rim':n===57?'purple rainbow eye rim':'eye rim';
+    }
+    if(n===52){
+      rectangleRing(parent,x,f.eyeY,.592,.83,1.04,.052,index?'#ad3f2b':'#704329');
+      box(parent,x,f.eyeY+.55,.59,.99,.13,.09,'#352820','showtime rectangular eyebrow');
+    }
+    if(n===54)rectangleRing(parent,x,f.eyeY,.597,1.13,1.19,.075,'#286ab4').name='blue rectangular game glasses';
+    if(n===55){
+      const side=index?1:-1;
+      const points=side<0?[[-.56,-.48],[.51,-.48],[.51,.36],[-.61,1.02],[-.56,.22]]:[[-.51,-.48],[.56,-.48],[.56,.22],[.61,1.02],[-.51,.36]];
+      polygon(parent,points,.05,'#e63d4b',x,f.eyeY,.512,'red superhero mask border');
+      polygon(parent,points.map(([px,py])=>[px*.85,py*.85]),.035,'#fffdf4',x,f.eyeY,.568,'white staircase superhero mask');
+    }
+    if(n===56){
+      polygon(parent,[[-.57,-.49],[.57,-.49],[.57,.39],[.33,.78],[-.42,.63],[-.57,.21]],.05,'#dc329d',x,f.eyeY,.515,'magenta rainbow superhero mask');
+      ring(parent,x,f.eyeY,.597,f.size*1.15,f.size*1.2,.047,'#aa1b7c');
+    }
+    if(n===58){
+      ball(parent,x,f.eyeY+.20,.534,.66,.64,.08,'#ae327a','pink spectacle mask');
+      ring(parent,x,f.eyeY,.603,f.size*1.16,f.size*1.20,.049,'#9f286e');
+      box(parent,x+(index?1:-1)*.57,f.eyeY+.13,.54,.35,.23,.09,'#ae327a','pink spectacle temple');
+    }
+    if(n===60){
+      const side=index?1:-1;
+      for(let lash=0;lash<4;lash++){
+        const startX=x+side*(.22+lash*.035),startY=f.eyeY+.04+lash*.072;
+        tube(parent,[[startX,startY,.60],[startX+side*.20,startY+.10,.62],[startX+side*.30,startY+.23,.60]],.045,'#ed3335',false,'red external eyelash');
+      }
+    }
     if (n === 16) {
       const side=index?1:-1;
       box(parent,x+side*.34,f.eyeY+.12,.6,.10,.49,.09,'#242231','bold square eyelash');
@@ -552,6 +609,7 @@ function eyeDecorations(parent, data, f) {
     polygon(parent,[[0,.1],[.1,0],[0,-.1],[-.1,0]],.04,'#c4a13a',0,f.eyeY+.6,.575,'cube badge inset');
   }
   if(n===35)tube(parent,[[f.x-.1,f.eyeY+.02,.61],[f.x,f.eyeY+.08,.63],[f.x+.1,f.eyeY+.02,.61]],.034,'#247f91',false,'blue flower glasses bridge');
+  if(n===54)tube(parent,[[f.x-.28,f.eyeY+.04,.61],[f.x,f.eyeY+.13,.64],[f.x+.28,f.eyeY+.04,.61]],.055,'#286ab4',false,'blue game glasses bridge');
   if(n===39)ball(parent,f.x,f.eyeY-.52,.76,.3,.31,.3,'#a6ada7','round gray nose');
   if(n===50)polygon(parent,[[-1.31,.40],[-.75,.83],[-.1,1.05],[.5,1.04],[1.02,.79],[1.33,.43],[.77,.60],[.12,.60],[-.63,.07]],.055,'#387d9a',f.x,f.eyeY,.525,'fifty sweeping blue swoosh');
   if (n === 15) {
@@ -578,7 +636,7 @@ function eye(parent, x, y, size, emotion, color) {
   }
 }
 function mouth(parent, x, y, width, emotion, number) {
-  const lip = ({31:'#9c4033',32:'#cc9433',33:'#cd3e57',34:'#378b43',35:'#247f91',36:'#a72e7a',37:'#a64341',38:'#dc9a30',39:'#677987',40:'#378e4b',41:'#467e2d',42:'#327f9c',43:'#c74a39',44:'#c74f6d',45:'#369aa4',46:'#c44f98',47:'#c54c6d',48:'#bd3d9e',49:'#285c3c',50:'#ca5799'})[number] ?? (number === 6 || number === 10 || number === 15 ? '#d7318b' : number === 7 ? '#f2d529' : number === 13 ? '#793c7d' : number === 14 ? '#36802b' : number===16?'#46215f':number===17?'#7431a3':number===18?'#8b256f':number===19?'#4b5251':number===20?'#9b4b88':number===23?'#8c4688':number===24?'#226d42':number===25?'#246e8c':'#713549');
+  const lip = ({31:'#9c4033',32:'#cc9433',33:'#cd3e57',34:'#378b43',35:'#247f91',36:'#a72e7a',37:'#a64341',38:'#dc9a30',39:'#677987',40:'#378e4b',41:'#467e2d',42:'#327f9c',43:'#c74a39',44:'#c74f6d',45:'#369aa4',46:'#c44f98',47:'#c54c6d',48:'#bd3d9e',49:'#285c3c',50:'#ca5799',51:'#b42636',52:'#a93b2b',53:'#dc76b7',54:'#2562a4',55:'#d52c43',56:'#bc278a',57:'#762f98',58:'#db75b2',59:'#495058',60:'#f078c2'})[number] ?? (number === 6 || number === 10 || number === 15 ? '#d7318b' : number === 7 ? '#f2d529' : number === 13 ? '#793c7d' : number === 14 ? '#36802b' : number===16?'#46215f':number===17?'#7431a3':number===18?'#8b256f':number===19?'#4b5251':number===20?'#9b4b88':number===23?'#8c4688':number===24?'#226d42':number===25?'#246e8c':'#713549');
   if(number===25&&emotion==='happy'){
     tube(parent,[[x-width*.34,y+.05,.62],[x,y-width*.16,.64],[x+width*.34,y+.05,.62]],.026,lip,false,'gentle blue smile');
     return;
@@ -602,7 +660,7 @@ function mouth(parent, x, y, width, emotion, number) {
   shape.quadraticCurveTo(-width * .26, -h * .9, -width * .34, .05);
   const inner = mesh(new THREE.ExtrudeGeometry(shape, { depth: .03, bevelEnabled: false }), '#51303e', 'smiling mouth');
   inner.position.set(x, y, .58); parent.add(inner);
-  tube(parent, [[x - width * .34, y + .05, .62], [x, y - h, .62], [x + width * .34, y + .065, .62]], .028, lip);
+  tube(parent, [[x - width * .34, y + .05, .62], [x, y - h, .62], [x + width * .34, y + .065, .62]], number===60?.07:.028, lip);
   tube(parent, [[x - width * .26, y + .026, .628], [x, y - .011, .636], [x + width * .26, y + .039, .628]], .027, '#fffaf0');
   ball(parent, x + width * .045, y - h * .83, .619, width * .15, h * .15, .012, '#f37d9c', 'tongue');
 }
@@ -611,16 +669,16 @@ function expression(data, f, emotion) {
   const positions = data.number === 1 ? [f.x] : [f.x - f.gap, f.x + f.gap];
   for (let i = 0; i < positions.length; i++) {
     const x = positions[i], side = positions.length === 1 ? 0 : i ? 1 : -1;
-    const eyelidColor=data.number===8?'#955d41':data.number===16?'#7541c2':data.number===19&&i===1?'#b4bcba':data.number===20?'#e8b76b':data.number===21?'#3f256e':data.number===23?'#edcd40':data.number===24?'#77c627':data.number===36?'#ec2696':data.number===40?'#a9e888':data.number===43?'#ffe33c':data.number===45?'#7c8b82':data.number===49?'#a0a6a2':data.number===50?'#84d3dc':data.number>40?'#b0ed91':data.number>=31?'#fff387':data.number>=22?'#ffd58b':data.number>=10?'#fffaf1':data.color;
+    const eyelidColor=data.number===8?'#955d41':data.number===16?'#7541c2':data.number===19&&i===1?'#b4bcba':data.number===20?'#e8b76b':data.number===21?'#3f256e':data.number===23?'#edcd40':data.number===24?'#77c627':data.number===36?'#ec2696':data.number===40?'#a9e888':data.number===43?'#ffe33c':data.number===45?'#7c8b82':data.number===49?'#a0a6a2':data.number===50?'#84d3dc':data.number===56?'#dc329d':data.number===58?'#ae327a':data.number>=51?data.color:data.number>40?'#b0ed91':data.number>=31?'#fff387':data.number>=22?'#ffd58b':data.number>=10?'#fffaf1':data.color;
     if(data.number!==26){
       const size=f.size*(i===1?([22,44].includes(data.number)?.72:data.number===33?.74:1):1);
-      if([32,40,42,48].includes(data.number)){
+      if([32,40,42,48,52,57].includes(data.number)){
         const tallEye=new THREE.Group();tallEye.position.y=f.eyeY;tallEye.scale.y=1.45;group.add(tallEye);eye(tallEye,x,0,size,emotion,eyelidColor);
       }else eye(group,x,f.eyeY,size,emotion,eyelidColor);
     }
     if (emotion === 'happy' && data.number<31 && ![4, 9, 12, 13, 14,18,19,20,23,24,25,26,29].includes(data.number)) continue;
-    if([36,45,50].includes(data.number)&&emotion==='happy')continue;
-    const y = f.eyeY + f.size * ([32,40,42,48].includes(data.number)?2.1:emotion === 'surprised' ? 1.65 : 1.4);
+    if([36,45,50,52,55,56,60].includes(data.number)&&emotion==='happy')continue;
+    const y = f.eyeY + f.size * ([32,40,42,48,52,57].includes(data.number)?2.1:emotion === 'surprised' ? 1.65 : 1.4);
     const tilt = emotion === 'sad' ? side * f.size * .45 : emotion === 'curious' ? f.size * .3 : 0;
     const lift = emotion === 'curious' && i === 1 ? f.size * .4 : 0;
     const points = [[x - f.size * .83, y + tilt + lift, .635], [x, y + f.size * .12 + lift, .65], [x + f.size * .83, y - tilt + lift, .635]];
@@ -636,8 +694,8 @@ function expression(data, f, emotion) {
     } else if(data.number===40){
       const brow=new THREE.Group();brow.name='green checkered eyebrow';brow.position.set(x,y+lift,.56);brow.rotation.z=emotion==='sad'?side*.2:emotion==='curious'?(i?.14:-.1):side*-.06;group.add(brow);
       for(let row=0;row<2;row++)for(let col=0;col<4;col++)box(brow,(col-1.5)*.205,(row-.5)*.16-Math.abs(col-1.5)*.025,0,.204,.158,.075,(col+row)%2?'#55a54e':'#308d44','eyebrow checker');
-    } else if(data.number===38){
-      tube(group,[[x-f.size*.88,y+tilt,.64],[x-f.size*.35,y+.13+lift,.65],[x+f.size*.3,y-.02+lift,.65],[x+f.size*.85,y+.11-tilt,.64]],.044,'#af4c94',false,'magenta zigzag eyebrow');
+    } else if(data.number===38||data.number===57){
+      tube(group,[[x-f.size*.88,y+tilt,.64],[x-f.size*.35,y+.13+lift,.65],[x+f.size*.3,y-.02+lift,.65],[x+f.size*.85,y+.11-tilt,.64]],.044,data.number===57?'#763897':'#af4c94',false,data.number===57?'purple zigzag eyebrow':'magenta zigzag eyebrow');
     } else if(data.number===39){
       const brow=box(group,x,y+lift,.62,f.size*1.9,.115,.09,'#607181','gray thoughtful eyebrow');brow.rotation.z=emotion==='sad'?side*.2:emotion==='curious'?(i?.14:-.08):0;
     } else if([42,48].includes(data.number)){
@@ -667,7 +725,7 @@ const DIGITS = {
 };
 function numberPlaque(root, data) {
   const label = new THREE.Group(); label.name = `number ${data.number}`;
-  const extra = data.number === 7 ? .6 : data.number === 21 ? .72 : data.number===26?.57:data.number===30?1.03:data.number===49?.62:[31,34].includes(data.number)?.48:data.number===37?.95:data.number === 3 || data.number === 14 ? .46 : 0;
+  const extra = data.number === 7 ? .6 : data.number === 21 ? .72 : data.number===26?.57:data.number===30?1.03:data.number===49?.62:data.number===52?1.15:[31,34].includes(data.number)?.48:data.number===37?.95:data.number === 3 || data.number === 14 ? .46 : 0;
   const anchor=isTransformed(data)||[41,42,46,47].includes(data.number)?topAttachment(data):null;
   label.position.set(anchor?.x??(data.number===20?.55:0), data.height + FEET + (data.number===20?.54:.47) + extra, (anchor?.z??0)+.03);
   const digits = String(data.number), width = digits.length === 2 ? .65 : .43;
@@ -715,6 +773,7 @@ function frontDecoration(root,data,cell,name){
 function laterDecorations(root,data) {
   const n=data.number,transformed=isTransformed(data),anchor=transformed?topAttachment(data):{x:0,y:FEET+data.height,z:0,width:data.width};
   const visible=frontCells(data),face=faceTransform(data);
+  if(n>=51){fiftiesDecorations(root,data);return;}
   if(n>=41){fortiesDecorations(root,data);return;}
   if(n===31){
     const binding=new THREE.Group();binding.name='red calendar binding';binding.position.set(anchor.x,anchor.y+.05,anchor.z);root.add(binding);
@@ -831,6 +890,93 @@ function fortiesDecorations(root,data) {
         prong.rotation.z=side*-.17;
         ball(comb,side*.26,.40-Math.abs(side)*.05,0,.067,.067,.067,RAINBOW[index],'comb rounded tip');
       }
+    }
+  }
+}
+function fiftiesDecorations(root,data) {
+  const n=data.number,transformed=isTransformed(data),visible=frontCells(data),face=faceTransform(data),top=topAttachment(data);
+  const awayFromFace=[...visible].sort((a,b)=>{
+    const distance=cell=>Math.abs(cell.x-(face.cell?.x??data.width/2))+Math.abs(cell.y-(face.cell?.y??data.height/3));
+    return distance(b)-distance(a);
+  });
+  if(n===51){
+    const locations=[[0,0],[2,6],[1,9],[0,11],[2,11],[0,13],[2,15]];
+    locations.forEach(([x,y],index)=>{
+      const cell=transformed?awayFromFace[Math.floor(index*(awayFromFace.length-1)/7)]:visible.find(cell=>cell.x===x&&cell.y===y);
+      const sticker=frontDecoration(root,data,cell,'colorful triangular sticker');sticker.rotation.z=(index%3-1)*.22;
+      for(const size of[.36,.21])tube(sticker,[[-size*.7,-size],[size,.0],[-size*.7,size]],.029,RAINBOW[index],true,'triangle sticker outline');
+    });
+  }
+  if(n===52){
+    const hat=new THREE.Group();hat.name='black showtime top hat';hat.position.set(top.x,top.y+.04,top.z);hat.scale.setScalar(Math.min(1,top.width/1.65));hat.rotation.z=.12;root.add(hat);
+    cylinder(hat,0,0,0,.82,.12,'#181c20','black top hat brim');
+    const crown=mesh(new THREE.CylinderGeometry(.55,.60,1.03,28),'#24272b','black top hat crown');crown.position.y=.56;hat.add(crown);
+    cylinder(hat,0,.18,0,.607,.18,'#e6b343','gold showtime hat ribbon');
+    const suit=new THREE.Group();suit.name='black showtime suit';root.add(suit);
+    if(transformed){const cell=awayFromFace.at(-Math.min(8,awayFromFace.length));suit.position.set(cell.x+.5-data.width/2,FEET+cell.y+.5,(cell.z??0)-(bodyDepth(data)-1)/2+.52);suit.scale.setScalar(.28);suit.userData.attachedCell={x:cell.x,y:cell.y,z:cell.z??0};}
+    else suit.position.set(0,FEET+1.15,.52);
+    for(const side of[-1,1]){
+      polygon(suit,[[side*.18,.82],[side*1.12,1.04],[side*1.61,.56],[side*1.58,-.76],[side*.49,-.83],[side*.18,-.30]],.11,'#282b2d',0,0,0,'black jacket panel');
+      polygon(suit,[[side*.18,.82],[side*.62,.96],[side*.36,.22],[side*.73,.08],[side*.38,-.28]],.06,'#424648',0,0,.12,'suit satin lapel');
+      polygon(suit,[[0,.78],[side*.43,.9],[side*.24,.35]],.045,'#fffaf1',0,0,.18,'white showtime collar');
+    }
+    polygon(suit,[[0,.62],[.18,.40],[0,.20],[-.18,.40]],.05,'#e04441',0,0,.24,'red tie knot');
+    polygon(suit,[[0,.21],[.24,-.30],[0,-.61],[-.24,-.30]],.05,'#d73235',0,0,.24,'red showtime necktie');
+    box(suit,-1.04,.20,.14,.43,.06,.055,'#fffaf1','white pocket square');
+    for(const y of[-.15,-.48])ball(suit,.64,y,.17,.065,.065,.025,'#13181c','black jacket button');
+  }
+  if(n===54){
+    const bow=new THREE.Group();bow.name='grid and dice bow tie';root.add(bow);
+    if(transformed){const cell=awayFromFace[0];bow.position.set(cell.x+.5-data.width/2,FEET+cell.y+.5,(cell.z??0)-(bodyDepth(data)-1)/2+.52);bow.scale.setScalar(.36);bow.userData.attachedCell={x:cell.x,y:cell.y,z:cell.z??0};}
+    else bow.position.set(0,FEET+1.73,.53);
+    for(const side of[-1,1]){
+      polygon(bow,[[side*.1,.15],[side*1.09,.65],[side*1.09,-.65],[side*.1,-.15]],.12,'#fffdf4',0,0,0,side<0?'checkerboard bow wing':'dice bow wing');
+      if(side<0){
+        for(let y=0;y<3;y++)for(let x=0;x<3;x++)box(bow,-.89+x*.20,(y-1)*.23,.135,.195,.225,.025,(x+y)%2?'#fffdf4':'#326aa1','bow tie checker square');
+      }else for(const x of[.60,.90])for(const y of[-.26,0,.26])ball(bow,x,y,.15,.075,.075,.025,'#326aa1','bow tie dice pip');
+    }
+    ball(bow,0,0,.13,.19,.24,.13,'#337ab8','blue bow tie knot');
+    const multiply=new THREE.Group();multiply.name='bow tie multiplication sign';bow.add(multiply);
+    for(const side of[-1,1])tube(multiply,[[-.095,side*-.12,.262],[0,0,.28],[.095,side*.12,.262]],.027,'#fffaf1',false,'multiplication sign stroke');
+    const rear=new Map();for(const cell of data.cells){const key=`${cell.x},${cell.y}`,old=rear.get(key);if(!old||(cell.z??0)<(old.z??0))rear.set(key,cell);}
+    const cells=[...rear.values()].sort((a,b)=>b.y-a.y||a.x-b.x);
+    for(let index=0;index<2;index++){
+      const board=new THREE.Group();board.name=index?'back tic tac toe board':'back checker game board';root.add(board);
+      if(transformed){const cell=cells[index?Math.floor(cells.length/2):0];board.position.set(cell.x+.5-data.width/2,FEET+cell.y+.5,(cell.z??0)-(bodyDepth(data)-1)/2-.515);board.scale.setScalar(.29);board.userData.attachedCell={x:cell.x,y:cell.y,z:cell.z??0};}
+      else board.position.set(index?2.22:-2.22,FEET+3,-.515);
+      board.rotation.y=Math.PI;
+      box(board,0,0,.055,2.95,2.95,.10,'#285a92','blue game board frame');
+      if(index===0){
+        for(let y=0;y<6;y++)for(let x=0;x<6;x++)box(board,(x-2.5)*.45,(y-2.5)*.45,.115,.448,.448,.025,(x+y)%2?'#f6f3dc':'#3467a4','back checker square');
+        for(const[x,y,color]of[[-.675,-.675,'#e7524c'],[.675,.675,'#e7524c'],[-.225,.225,'#f5d457'],[1.125,-.225,'#f5d457']])ball(board,x,y,.19,.16,.16,.065,color,'checkers playing piece');
+      }else{
+        box(board,0,0,.115,2.68,2.68,.025,'#fff7d6','tic tac toe playfield');
+        for(const offset of[-.45,.45]){box(board,offset,0,.15,.055,2.66,.035,'#3e74a4','game board grid');box(board,0,offset,.15,2.66,.055,.035,'#3e74a4','game board grid');}
+        for(const[x,y]of[[-.9,.9],[0,0],[.9,-.9]]){tube(board,[[x-.23,y-.23,.19],[x,y,.19],[x+.23,y+.23,.19]],.055,'#e4574d',false,'tic tac toe cross');tube(board,[[x-.23,y+.23,.19],[x,y,.19],[x+.23,y-.23,.19]],.055,'#e4574d',false,'tic tac toe cross');}
+        for(const[x,y]of[[0,.9],[-.9,0]])ring(board,x,y,.19,.24,.24,.055,'#3c87bd').name='tic tac toe circle';
+      }
+    }
+  }
+  if(n===57){
+    const belt=new THREE.Group();belt.name='rainbow friend belt buckle';root.add(belt);
+    if(transformed){const cell=awayFromFace[0];belt.position.set(cell.x+.5-data.width/2,FEET+cell.y+.5,(cell.z??0)-(bodyDepth(data)-1)/2+.52);belt.scale.setScalar(.48);belt.userData.attachedCell={x:cell.x,y:cell.y,z:cell.z??0};}
+    else belt.position.set(0,FEET+1.22,.52);
+    box(belt,0,0,.02,1.9,.22,.065,'#6c388c','purple buckle strap');
+    box(belt,-.46,0,.07,.76,.73,.07,'#292732','dark buckle edge');box(belt,-.46,0,.12,.61,.58,.07,'#ffdc30','gold square buckle');
+    box(belt,.55,0,.07,.66,.73,.07,'#d34b41','red buckle edge');box(belt,.55,0,.12,.43,.58,.07,'#fffaf1','white buckle inset');
+  }
+  if(n===58){
+    const hat=new THREE.Group();hat.name='tiny tilted cyan hat';hat.position.set(transformed?top.x:data.width/2-.3,top.y+.05,top.z);hat.rotation.z=-.30;hat.scale.setScalar(Math.min(1,top.width));root.add(hat);
+    cylinder(hat,0,0,0,.34,.10,'#40bddb','tiny cyan hat brim');cylinder(hat,0,.25,0,.24,.43,'#27c7e5','tiny cyan hat crown');cylinder(hat,0,.10,0,.25,.09,'#95eaf0','tiny hat ribbon');
+  }
+  if(n===59){
+    for(const side of[-1,1]){
+      const cell=transformed?awayFromFace[side<0?0:1]:visible.find(cell=>cell.x===(side<0?0:4)&&cell.y===12);
+      const cap=new THREE.Group();cap.name=side<0?'red magnet pole cap':'blue magnet pole cap';root.add(cap);
+      cap.position.set(cell.x+.5-data.width/2,FEET+cell.y+(transformed?.82:.94),(cell.z??0)-(bodyDepth(data)-1)/2);
+      cap.userData.attachedCell={x:cell.x,y:cell.y,z:cell.z??0};
+      // These thin caps mark the nine counted gray magnet cubes without adding cubes.
+      box(cap,0,0,0,1.02,transformed?.13:.17,1.02,side<0?'#df4649':'#3659b6','magnet pole paint');
     }
   }
 }
@@ -1025,7 +1171,7 @@ export function createCharacter(number, {definition} = {}) {
   const root = new THREE.Group(); root.name = `${data.name} character`;
   root.userData.number = data.number;
   root.userData.formId=data.formId??'original';root.userData.armAttachments=[];root.userData.footAttachments=[];
-  root.userData.visualHeight = data.height + 1.25 + (data.number === 7 ? .6 : data.number===21?.72:data.number===24?.45:data.number===26?.57:data.number===30?1.03:data.number===49?.62:[31,34].includes(data.number)?.48:data.number===37?.95:data.number === 3 || data.number === 14 ? .46 : data.number===20?.2:0);
+  root.userData.visualHeight = data.height + 1.25 + (data.number === 7 ? .6 : data.number===21?.72:data.number===24?.45:data.number===26?.57:data.number===30?1.03:data.number===49?.62:data.number===52?1.15:[31,34].includes(data.number)?.48:data.number===37?.95:data.number === 3 || data.number === 14 ? .46 : data.number===20?.2:0);
   const facePlacement=faceTransform(data),adaptedFace={...getCharacterFaceLayout(data.number,data),cell:facePlacement.cell};
   const body = new THREE.Group(); body.name = 'unit block body'; root.add(body);
   for (const cell of data.cells) {
@@ -1040,7 +1186,7 @@ export function createCharacter(number, {definition} = {}) {
   const bottomCells=frontCells(data).filter(cell=>cell.y===0);
   for (const side of [-1, 1]) {
     const pivot = new THREE.Group();
-    let fx = !transformed&&data.number === 15 ? 1.5 + side * .3 : !transformed&&data.number===23?-.5+side*.32:!transformed&&data.number===31?-1+side*.19:!transformed&&data.number===45?1.7+side*.3:side * Math.min(.65, data.width * .26),fz=0,footCell;
+    let fx = !transformed&&data.number === 15 ? 1.5 + side * .3 : !transformed&&data.number===23?-.5+side*.32:!transformed&&data.number===31?-1+side*.19:!transformed&&data.number===45?1.7+side*.3:!transformed&&data.number===55?2.45+side*.3:side * Math.min(.65, data.width * .26),fz=0,footCell;
     if(transformed){
       footCell=bottomCells.reduce((best,cell)=>Math.abs(cell.x+.5-data.width/2-fx)<Math.abs(best.x+.5-data.width/2-fx)?cell:best);
       fx=Math.max(footCell.x+.16-data.width/2,Math.min(footCell.x+.84-data.width/2,fx));fz=(footCell.z??0)-(depth-1)/2;
@@ -1061,21 +1207,21 @@ export function createCharacter(number, {definition} = {}) {
   }
   const arms = [];
   const lowFace = data.number >= 11;
-  const armY = transformed?FEET+Math.max(.45,data.height/3):({21:4.5,22:1.3,23:1.12,24:3.9,25:1.55,26:2.0,27:1.9,28:1.5,29:1.1,30:8.3,31:1.82,32:1.7,33:1.18,34:1.65,35:1.6,36:1.18,37:6.5,38:1.45,39:7.55,40:5.8,41:2.9,42:5.15,43:1.0,44:.92,45:1.7,46:1.4,47:2.9,48:2.3,49:3.55,50:5.2})[data.number] ?? (lowFace ? (data.number === 12 ? 1.02 : 1.0) : data.height + FEET - (data.number === 6 ? 1.12 : data.number === 9 ? 1.5 : data.number === 10 ? 1.6 : .8));
+  const armY = transformed?FEET+Math.max(.45,data.height/3):({21:4.5,22:1.3,23:1.12,24:3.9,25:1.55,26:2.0,27:1.9,28:1.5,29:1.1,30:8.3,31:1.82,32:1.7,33:1.18,34:1.65,35:1.6,36:1.18,37:6.5,38:1.45,39:7.55,40:5.8,41:2.9,42:5.15,43:1.0,44:.92,45:1.7,46:1.4,47:2.9,48:2.3,49:3.55,50:5.2,51:1.1,52:1.75,53:.95,54:2.55,55:2.05,56:6.40,57:1.15,58:1.05,59:5.15,60:5.65})[data.number] ?? (lowFace ? (data.number === 12 ? 1.02 : 1.0) : data.height + FEET - (data.number === 6 ? 1.12 : data.number === 9 ? 1.5 : data.number === 10 ? 1.6 : .8));
   for (const side of [-1, 1]) {
-    const count = data.number === 8 ? 3 : 1;
+    const count = data.number === 8 || data.number === 56 ? 3 : 1;
     for (let i = 0; i < count; i++) {
       const pivot = new THREE.Group();
-      const desiredY=data.number === 8 ? transformed?armY+(1-i)*Math.min(.3,data.height*.17):data.height + FEET - 1.28 - i : armY;
+      const desiredY=data.number === 8 ? transformed?armY+(1-i)*Math.min(.3,data.height*.17):data.height + FEET - 1.28 - i : data.number===56?armY+(1-i)*(transformed?Math.min(.3,data.height*.17):1.1):armY;
       const attachment=transformed||data.number>=31?armAttachment(data,side,desiredY,adaptedFace):null;
       pivot.position.set(attachment?.x??side * (!transformed&&data.number===17?1:data.width/2), attachment?.y??desiredY, attachment?.z??0);
       root.userData.armAttachments.push({side,x:pivot.position.x,y:pivot.position.y,z:pivot.position.z,...(attachment?{cell:attachment.cell}:{})});
       pivot.userData.armAttachment=true;
       root.add(pivot);
       const lifted = data.number === 6 && side < 0 || [7,10,37,39,40].includes(data.number) && side > 0 || [16,22,25,27,30].includes(data.number);
-      const limbColor=({41:side<0?'#4c9c36':'#b73542',43:side<0?'#d68b35':'#c1483b',44:side<0?'#29a9b6':'#bd3657',45:'#38a6a6',48:side<0?'#68349a':'#b33b94',50:'#326b80'})[data.number]??([37,38].includes(data.number)?'#c4b65b':data.number===19?(side<0?'#414a4c':'#9ba3a1'):data.number===20?'#dd8c2c':data.number===22?(side<0?'#285f91':'#af342e'):data.dark);
+      const limbColor=({41:side<0?'#4c9c36':'#b73542',43:side<0?'#d68b35':'#c1483b',44:side<0?'#29a9b6':'#bd3657',45:'#38a6a6',48:side<0?'#68349a':'#b33b94',50:'#326b80',52:'#292b2d',54:'#2b6b9d',55:'#27a7c1',56:'#6d39a4',57:'#783999',58:'#ae347e',59:'#4e5360',60:'#7d45b4'})[data.number]??([37,38].includes(data.number)?'#c4b65b':data.number===19?(side<0?'#414a4c':'#9ba3a1'):data.number===20?'#dd8c2c':data.number===22?(side<0?'#285f91':'#af342e'):data.dark);
       const handY = data.number===24?-.05:transformed&&data.height===1?(lifted?.22:-.25):lifted ? .48 : data.number === 8 ? .33 : data.number === 1 ? -.32 : -.49;
-      const handX = side * (data.number === 8 ? .88 : data.number===24?.68:data.number===25?.55:.39);
+      const handX = side * (data.number === 8 ? .88 : data.number===56?.66:data.number===24?.68:data.number===25?.55:.39);
       const points = data.number === 8
         ? [[0, 0, 0], [side * .44, -.25, .05], [side * .84, -.14, .07], [handX, handY, .06]]
         : [[0, 0, 0], [side * .3, data.number===24?-.07:lifted ? -.05 : -.18, .03], [handX, handY, .055]];
@@ -1087,8 +1233,8 @@ export function createCharacter(number, {definition} = {}) {
         }
       } else {
         const hand = new THREE.Group(); hand.position.set(handX, handY, .055); pivot.add(hand);
-        if (data.number === 5 && side > 0 || data.number === 10 || data.number===20) {
-          hand.rotation.z = side * -.25; glove(hand, data.number === 10 || data.number===20 ? '#fffaf1' : data.dark, data.number === 10);
+        if (data.number === 5 && side > 0 || data.number === 10 || data.number===20||data.number===52) {
+          hand.rotation.z = side * -.25; glove(hand, data.number === 10 || data.number===20||data.number===52 ? '#fffaf1' : data.dark, data.number === 10);
         } else ball(hand, 0, 0, 0, .105, .14, .1, limbColor, 'hand');
         const props=transformed?new THREE.Group():hand;
         if(transformed){props.name='adapted handheld props';hand.add(props);}

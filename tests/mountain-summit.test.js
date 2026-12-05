@@ -130,8 +130,8 @@ test('ascent is continuous with a walkable grade and meets both ground and deck 
   close(previousHeight, SUMMIT_DECK.height, .08, 'Trail to deck transition');
 });
 
-test('all fifty-one original footprints can walk the complete route and the widest funny form can return', () => {
-  assert.equal(CHARACTERS.length, 51);
+test('all original footprints can walk the complete route and the widest funny form can return', () => {
+  assert.equal(CHARACTERS.length, 61);
   const route = samples(.16);
   const footprints = CHARACTERS.map(character => ({ name: character.name, radius: getCharacterMetrics(character.number).radius }));
   footprints.push({ name: 'Conservative widest footprint', radius: widest });

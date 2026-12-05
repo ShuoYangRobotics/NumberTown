@@ -421,6 +421,86 @@ const PERSONAL = {
     sleepy: ['This showtime star can take a soft, quiet rest.'],
     sad: ['My star can shine softly while a friend keeps me company.'],
   },
+  51: {
+    happy: ['Fifty-one blocks, and a sticker collection to share!', 'A triangle sticker makes a cheerful little keepsake.', 'Three teams of seventeen? Another pattern for my collection!'],
+    excited: ['Fifty-one cheers! A new triangle for my sticker collection!'],
+    curious: ['Which triangle sticker shall we add to our collection?'],
+    surprised: ['Oh! A surprising new sticker for my collection!'],
+    sleepy: ['My sticker collection can wait while I take a little rest.'],
+    sad: ['Sharing a favorite sticker with a friend can help.'],
+  },
+  52: {
+    happy: ['Fifty-two blocks, and a tip of my top hat to you!', 'My top hat is ready for a friendly performance.', 'Four teams of thirteen can put on a wonderful show!'],
+    excited: ['Fifty-two cheers! Top hat ready, let the show begin!'],
+    curious: ['What friendly surprise could fit beneath my top hat?'],
+    surprised: ['Oh! A top-hat surprise for our whole audience!'],
+    sleepy: ['This top-hat performer is ready for a quiet rest.'],
+    sad: ['Even a top-hat performer can ask for a comforting friend.'],
+  },
+  53: {
+    happy: ['Fifty-three blocks, with a sunny yellow hello!', 'My three yellow blocks brighten every adventure.', 'Fifty and three, come find a sunny spot with me!'],
+    excited: ['Fifty-three cheers! My yellow blocks are ready to explore!'],
+    curious: ['What sunny discovery will my yellow blocks make today?'],
+    surprised: ['Oh! A sunny little surprise for my yellow blocks!'],
+    sleepy: ['My sunny yellow blocks need a soft, quiet rest.'],
+    sad: ['Even sunny yellow blocks have cloudy feelings sometimes.'],
+  },
+  54: {
+    happy: ['Fifty-four blocks, ready for a friendly board game!', 'My bow tie is ready for another game together.', 'Nine by six makes a lovely board for our game!'],
+    excited: ['Fifty-four cheers! Let’s take turns in a friendly game!'],
+    curious: ['Which move could we try in our board game?'],
+    surprised: ['Oh! An unexpected turn in our board game!'],
+    sleepy: ['Our board game can wait for a little rest.'],
+    sad: ['Win or lose, a board game is better with a kind friend.'],
+  },
+  55: {
+    happy: ['Fifty-five blocks, and ten steps for our staircase squad!', 'My staircase mask is ready for a helpful adventure.', 'One little step at a time, our staircase reaches higher!'],
+    excited: ['Fifty-five cheers! Ten staircase steps to the rescue!'],
+    curious: ['How do ten growing staircase steps make fifty-five?'],
+    surprised: ['Oh! A surprising view from my tenth staircase step!'],
+    sleepy: ['This staircase hero can rest after one last gentle step.'],
+    sad: ['A staircase hero can take one small step with a friend.'],
+  },
+  56: {
+    happy: ['Fifty-six blocks, with helping hands for everyone!', 'My rainbow spikes brighten every helpful adventure.', 'A superhero mask and plenty of helping hands!'],
+    excited: ['Fifty-six cheers! Helping hands to the rescue!'],
+    curious: ['What can we build with all these helping hands?'],
+    surprised: ['Oh! A surprise for every one of my helping hands!'],
+    sleepy: ['All my helping hands need a gentle rest.'],
+    sad: ['Even a superhero with helping hands can ask for help.'],
+  },
+  57: {
+    happy: ['Fifty-seven blocks, with a bright rainbow crest!', 'A rainbow crest makes every hello more colorful.', 'Fifty and seven, ready for a rainbow adventure!'],
+    excited: ['Fifty-seven cheers! My rainbow crest is ready to shine!'],
+    curious: ['Which rainbow color will we discover next?'],
+    surprised: ['Oh! My rainbow crest found a colorful surprise!'],
+    sleepy: ['My rainbow crest can rest beneath a soft, cloudy sky.'],
+    sad: ['My rainbow colors are still here on a cloudy day.'],
+  },
+  58: {
+    happy: ['Fifty-eight blocks, with spectacles for spotting patterns!', 'My little tilted hat is ready for a puzzle walk.', 'Pink blocks and purple spectacles make a cheerful team!'],
+    excited: ['Fifty-eight cheers! My spectacles spotted a new pattern!'],
+    curious: ['What puzzle could my purple spectacles help us solve?'],
+    surprised: ['Oh! My tilted hat almost tipped at that surprise!'],
+    sleepy: ['My spectacles and tilted hat need a little rest.'],
+    sad: ['My spectacles can help me find a kind friend nearby.'],
+  },
+  59: {
+    happy: ['Fifty-nine blocks, with a magnet-shaped hello!', 'My red and blue magnet tips make a colorful pair.', 'A magnet adventure can bring curious friends together!'],
+    excited: ['Fifty-nine cheers! Time for a magnet discovery!'],
+    curious: ['What could we discover about magnets together?'],
+    surprised: ['Oh! A surprising new magnet discovery!'],
+    sleepy: ['This curious magnet explorer needs a quiet rest.'],
+    sad: ['A kind friend can sit beside this quiet magnet explorer.'],
+  },
+  60: {
+    happy: ['Sixty blocks, and six wonderful teams of ten!', 'Six tens make a splendid purple rectangle.', 'Sixty cheerful blocks are ready to welcome you!'],
+    excited: ['Sixty cheers! Six teams of ten are ready for adventure!'],
+    curious: ['How many rectangle patterns can our sixty blocks make?'],
+    surprised: ['Oh! That surprised all sixty of my purple blocks!'],
+    sleepy: ['Sixty sleepy blocks are ready for a cozy rest.'],
+    sad: ['Even sixty blocks can enjoy a quiet moment with a friend.'],
+  },
 };
 
 const CHARACTER_NUMBERS = new Set(CHARACTERS.map(character => character.number));
@@ -514,7 +594,9 @@ function buildMathFacts(number, definition) {
   }
   const shape = measureArrangement(number, definition);
   const rectangle = shape?.depth === 1 && shape.width * shape.height === number;
-  const cube = shape && shape.depth > 1 && shape.width * shape.height * shape.depth === number
+  const solid = shape?.connected && shape.width > 1 && shape.height > 1 && shape.depth > 1
+    && shape.width * shape.height * shape.depth === number;
+  const cube = solid
     && shape.width === shape.height && shape.height === shape.depth;
   if (rectangle) {
     const { width, height } = shape;
@@ -522,8 +604,11 @@ function buildMathFacts(number, definition) {
   }
   if (cube) {
     facts.add(`I am a ${shape.width} by ${shape.height} by ${shape.depth} cube!`);
+  } else if (solid) {
+    facts.add(`I am a ${shape.width} by ${shape.height} by ${shape.depth} cuboid!`);
+    facts.add(`${shape.width} × ${shape.height} × ${shape.depth} = ${number}.`);
   }
-  if (shape?.connected && !rectangle && !cube) facts.add(`My ${number} blocks form one connected shape.`);
+  if (shape?.connected && !rectangle && !solid) facts.add(`My ${number} blocks form one connected shape.`);
   for (const [a, b] of factors) {
     facts.add(`${a} × ${b} = ${number}.`);
     facts.add(`I can arrange into a ${a} by ${b} ${a === b ? 'square' : 'rectangle'}!`);

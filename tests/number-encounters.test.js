@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { CHARACTERS } from '../dist/character-data.js';
 import { createNumberEncounters } from '../dist/number-encounters.js';
 import { chooseRemark, getMathConversationFacts } from '../dist/personalities.js';
 
@@ -30,7 +31,7 @@ test('vertical proximity uses real body spans for swimming, jumps and tall trans
 
 test('hidden train riders and invalid poses cannot talk or qualify as a neighbor', () => {
   const selected = friend(0), nearby = friend(5, { x: 2 });
-  for (const unavailable of [{ visible: false }, { onFoot: false }, { y: NaN }, { radius: -1 }, { height: 0 }, { number: 51 }]) {
+  for (const unavailable of [{ visible: false }, { onFoot: false }, { y: NaN }, { radius: -1 }, { height: 0 }, { number: CHARACTERS.at(-1).number + 1 }]) {
     assert.equal(createNumberEncounters().update({ ...selected, ...unavailable }, [nearby], 0), null);
     assert.equal(createNumberEncounters().update(selected, [{ ...nearby, ...unavailable }], 0), null);
   }

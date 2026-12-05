@@ -129,7 +129,7 @@ test('all bodies are unit spheres with physically hinged upper halves, attached 
   assert.equal(residents.root.parent, null); assert.equal(disposedGeometries, 4); assert.equal(disposedMaterials, 1);
 });
 
-test('all 51 numberblocks, 20 pets, and 90 Numberblobs share the town without overlaps or permanent traffic jams', () => {
+test('all selectable numberblocks, 20 pets, and 90 Numberblobs share the town without overlaps or permanent traffic jams', () => {
   const players = CHARACTERS.map((character, index) => ({ number: character.number, ...FRIEND_STARTS[index], y: 0,
     height: character.height, ...getCharacterMetrics(character.number), yaw: 0, moving: false }));
   const active = players.find(player => player.number === 27), original = { ...active };

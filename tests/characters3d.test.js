@@ -13,6 +13,7 @@ const shapes = [
   [3,7], [4,6], [3,10], [3,8], [5,5], [4,7], [3,3], [3,11], [3,10], [3,10],
   [7,5], [4,8], [3,11], [6,7], [5,7], [6,6], [5,11], [4,10], [5,11], [4,10],
   [4,11], [4,11], [10,8], [4,11], [9,9], [4,12], [4,17], [8,6], [7,7], [5,10],
+  [3,17], [4,13], [5,11], [9,6], [10,10], [5,12], [3,19], [6,10], [5,13], [6,10],
 ];
 const moods = ['happy', 'excited', 'curious', 'surprised', 'sleepy', 'sad'];
 
@@ -22,10 +23,10 @@ function unitBlocks(root) {
   return blocks;
 }
 
-test('Zero to Fifty preserve 51 identities and 1275 counted, connected unit cubes', () => {
-  assert.equal(CHARACTERS.length, 51);
-  assert.equal(new Set(CHARACTERS.map(friend => friend.name)).size, 51);
-  assert.equal(CHARACTERS.reduce((sum,friend)=>sum+friend.cells.length,0),1275);
+test('Zero to Sixty preserve 61 identities and 1830 counted, connected unit cubes', () => {
+  assert.equal(CHARACTERS.length, 61);
+  assert.equal(new Set(CHARACTERS.map(friend => friend.name)).size, CHARACTERS.length);
+  assert.equal(CHARACTERS.reduce((sum,friend)=>sum+friend.cells.length,0),1830);
   for (const [index, friend] of CHARACTERS.entries()) {
     assert.equal(friend.number, index);
     assert.equal(friend.cells.length, friend.number);
@@ -73,7 +74,8 @@ test('definition lookup supports the whole roster and clamps safely',()=>{
   assert.equal(getCharacterDefinition(30).name,'Thirty');
   assert.equal(getCharacterDefinition(40).name,'Forty');
   assert.equal(getCharacterDefinition(50).name,'Fifty');
-  assert.equal(getCharacterDefinition(200).number,50);
+  assert.equal(getCharacterDefinition(60).name,'Sixty');
+  assert.equal(getCharacterDefinition(200).number,CHARACTERS.at(-1).number);
   assert.equal(getCharacterDefinition('19').number,19);
   assert.equal(getCharacterDefinition(-3).number,1);
   assert.equal(getCharacterDefinition(NaN).number,1);
@@ -312,7 +314,7 @@ test('Forty-Three keeps its frame window visibly open through the full 3D model'
 });
 
 test('definition overrides keep all cubes unscaled while faces, limbs, and props fit one-high bodies',()=>{
-  for(const number of[6,10,20,21,24,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50]){
+  for(const number of[6,10,20,21,24,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]){
     const original=getCharacterDefinition(number),definition={...original,formId:`${number}x1`,transformed:true,width:number,height:1,depth:1,cells:original.cells.map((c,i)=>({...c,x:i,y:0,z:0}))};
     const model=createCharacter(number,{definition}),metrics=getCharacterMetrics(definition);
     assert.equal(model.width,number);assert.equal(model.height,1);assert.equal(model.radius,metrics.radius);

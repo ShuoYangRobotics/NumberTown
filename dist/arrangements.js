@@ -131,6 +131,9 @@ function puppy(number) {
   const core = [...prism(-2, 2, 0, 5, 2), ...pairs([[2, 0], [2, 1]]), ...prism(2, 4, 0, 3, 3), [5, 4], [5, 5], [2, 7], [-3, 3], [-3, 4], [-3, 5], [-4, 5], [1, 4]];
   return sculpted(number, core, [
     [-2, 4], [-1, 4], [0, 4], [-1, 1], [0, 1], [1, 1], [3, 0], [-3, 0], [3, 7], [4, 7], [4, 8], [5, 6], [-4, 4], [-3, 1], [3, 1], [3, 3], [4, 3], [-4, 6], [6, 5],
+    // Keep the widest silhouette one cube deep so it still fits the town's
+    // existing wide paths. Larger puppies grow a back, ears, tail and muzzle.
+    [-2, 5], [-1, 5], [0, 5], [1, 5], [-3, 6], [3, 8], [2, 8], [4, 9], [6, 4], [6, 6],
   ]);
 }
 function castle(number) {
@@ -156,19 +159,69 @@ const FUNNY_SHAPES = freeze([
   ['castle', 'Chunky castle', castle], ['bridge', 'Chunky bridge', bridge],
 ].map(freeze));
 
+// These larger silhouettes start at fifty-one cubes. Ordered additions fill
+// out a sail, shell, tail or arch while keeping its defining gaps visible.
+function sailboat(number) {
+  const hull = [...prism(-3, 0, 0, 7, 1), ...prism(-4, 1, 0, 9, 1), ...prism(-5, 2, 0, 11, 1)];
+  const mast = prism(0, 3, 0, 1, 7);
+  const rightSail = [4, 3, 2, 1].flatMap((width, row) => prism(1, row + 4, 0, width, 1));
+  const leftSail = [3, 2, 1].flatMap((width, row) => prism(-width, row + 4, 0, width, 1));
+  return sculpted(number, [...hull, ...mast, ...rightSail, ...leftSail, [1, 9]], [
+    [1, 3], [-1, 3], [2, 3], [-2, 3], [3, 3], [-3, 3], [4, 3], [2, 9], [1, 8],
+  ]);
+}
+function snail(number) {
+  return sculpted(number, pixels([
+    '..###...#.#', '.#####..#.#', '.##.##..###', '.##.###.###', '.######.##.', '##########.', '.######....',
+  ]), [[2, 0], [3, 0], [4, 0], [5, 1], [5, 2], [-5, 2], [-5, 3], [1, 5], [0, 6]]);
+}
+function dinosaur(number) {
+  return sculpted(number, pixels([
+    '......####.', '.......####', '.......##..', '......###..', '.....####..',
+    '..#######..', '.########..', '#########..', '...##.##...', '..###.###..',
+  ]), [[-5, 3], [-4, 4], [-4, 5], [-3, 5], [-2, 5], [-1, 5], [1, 7], [1, 8], [5, 9]]);
+}
+function archedGateway(number) {
+  const pillars = [0, 5].flatMap(x => prism(x, 0, 0, 2, 4, 2));
+  const crown = [...prism(1, 4, 0, 5, 1, 2), ...prism(2, 5, 0, 3, 1, 2), ...prism(3, 6, 0, 1, 1, 2)];
+  return sculpted(number, [...pillars, ...crown, [2, 6, 0]], [
+    [4, 6, 0], [2, 6, 1], [4, 6, 1], [0, 4, 0], [6, 4, 0], [0, 4, 1], [6, 4, 1], [1, 5, 0], [5, 5, 0],
+  ]);
+}
+const LARGE_FUNNY_SHAPES = freeze([
+  ['sailboat', 'Sailing boat', sailboat], ['snail', 'Garden snail', snail],
+  ['dinosaur', 'Long-neck dinosaur', dinosaur], ['arched-gateway', 'Arched gateway', archedGateway],
+].map(freeze));
+
+function factorCuboids(number) {
+  const cuboids = [];
+  // Keep one orientation of every factor triple, ordered from compact to long.
+  for (let width = 2; width ** 3 <= number; width++) {
+    if (number % width) continue;
+    for (let height = width; width * height * height <= number; height++) {
+      if (number % (width * height)) continue;
+      cuboids.push({ width, height, depth: number / (width * height) });
+    }
+  }
+  return cuboids.sort((a, b) => a.depth - a.width - (b.depth - b.width) || b.width - a.width || b.height - a.height);
+}
+
 function tensStyles(original) {
   const counts = new Map();
   for (const cell of original.cells) counts.set(cell.color, (counts.get(cell.color) ?? 0) + 1);
   const bodyColor = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
   const body = original.cells.filter(cell => cell.color === bodyColor);
-  // Eleven through Forty-Nine use one ten/twenty/thirty/forty body color,
+  // Eleven through Fifty-Nine use one tens body color,
   // even when the bright last-digit cubes begin in a stripe or a frame.
   if (body.length !== original.number - original.number % 10) return original.cells;
   return [...body, ...original.cells.filter(cell => cell.color !== bodyColor)];
 }
 function tensShape(number, placement, alternate = false) {
-  const tens = Math.floor(number / 10), ones = number % 10, width = tens * 2, height = 5;
-  const body = rectangleCells(width, height), onesWidth = Math.ceil(Math.sqrt(ones));
+  const tens = Math.floor(number / 10), ones = number % 10;
+  const tallFifty = number >= 51 && number <= 59 && placement === 'side';
+  const width = tallFifty ? 5 : tens * 2, height = tallFifty ? 10 : 5;
+  const body = rectangleCells(width, height);
+  const onesWidth = tallFifty ? 1 : number === 58 && placement === 'top' ? 8 : Math.ceil(Math.sqrt(ones));
   // A slight offset keeps a two- or four-block cap visibly separate from the
   // factor rectangles already in the cycle, while remaining face-connected.
   let ox = placement === 'top' ? Math.floor((width - onesWidth) / 2) : width;
@@ -257,6 +310,19 @@ export function getCharacterArrangements(number) {
   }
   if (original.number > 30) for (const [kind, label, generate] of FUNNY_SHAPES) {
     addShape(kind, kind, label, generate(original.number), { family: 'funny' });
+  }
+  if (original.number >= 51) {
+    for (const [kind, label, generate] of LARGE_FUNNY_SHAPES) {
+      addShape(kind, kind, label, generate(original.number), { family: 'funny' });
+    }
+    for (const { width, height, depth } of factorCuboids(original.number)) {
+      const positions = prism(0, 0, 0, width, height, depth).map(([x, y, z]) => ({ x, y, z }));
+      addShape(`${width}x${height}x${depth}`, 'cuboid', `${width} by ${height} by ${depth} cuboid`, positions);
+    }
+    if (original.number === 51) {
+      const positions = [...rectangleCells(4, 10), ...rectangleCells(2, 5).map(cell => ({ ...cell, x: cell.x + 4 })), { x: 4, y: 5, z: 0 }];
+      addShape('compact-l', 'compact-l', 'Fifty and one L', positions, {}, tensStyles(original));
+    }
   }
   const factors = [];
   for (let width = 1; width <= original.number; width++) if (original.number % width === 0) factors.push({ width, height: original.number / width });

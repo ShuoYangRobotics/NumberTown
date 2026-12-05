@@ -1,6 +1,6 @@
 # NumberTown
 
-**NumberTown is an educational 3D browser game inspired by Numberblocks.** Choose a character from **Zero to Fifty**, explore a colorful town, and discover math through shapes, conversations, and play. Each character from One to Fifty contains exactly its number of equal-sized cubes; Zero is a floating smile.
+**NumberTown is an educational 3D browser game inspired by Numberblocks.** Choose a character from **Zero to Sixty**, explore a colorful town, and discover math through shapes, conversations, and play. Each character from One to Sixty contains exactly its number of equal-sized cubes; Zero is a floating smile.
 
 Turn a number into a rectangle, a staircase, or a surprising connected shape without changing its cube count. Ask for a math fact, meet another number to hear a calculation involving both, or simply wander through the town. The game is designed for children to explore at their own pace, with optional spoken dialogue and on-screen speech bubbles.
 
@@ -10,7 +10,7 @@ Turn a number into a rectangle, a staircase, or a surprising connected shape wit
 
 ## What you can do
 
-- **Play with numbers:** control 51 characters, change their expressions, and transform their cube arrangements. Larger numbers can form butterflies, rockets, castles, bridges, and other funny shapes. Math conversations cover addition, subtraction, multiplication, division, and number properties.
+- **Play with numbers:** control 61 characters, change their expressions, and transform their cube arrangements. Larger numbers can form butterflies, rockets, castles, bridges, and other funny shapes. The newest friends, Fifty-One through Sixty, bring detailed outfits, masks, rainbow accents, a magnet, and more arrangements to discover. Math conversations cover addition, subtraction, multiplication, division, and number properties.
 - **Explore a lively town:** visit 90 houses, 30 stores, a library, and a school. Cross three river bridges, follow flower-lined roads, meet ten cats and ten dogs, and watch 90 colorful Numberblobs bounce around and visit houses. Nearby blobs share 30 varied responses about math, weather, mountains, and the sea.
 - **Find activities:** kick a football, visit the 18-cabin Ferris wheel, climb the hill and mountain trails, swim with sea life, and throw a beach ball. Ride a train through desert, rainforest, snow mountains, and farmland, learning animal facts along the way.
 
@@ -60,7 +60,7 @@ Click the game scene first to give it keyboard focus.
 | --- | --- |
 | **WASD** or arrow keys | Walk |
 | Drag / mouse wheel | Rotate the camera / zoom |
-| **Tab**, type **0–50**, then **Enter** | Choose a character |
+| **Tab**, type **0–60**, then **Enter** | Choose a character |
 | **M** | Open the town map and travel to a destination |
 | **T** / **Shift + T** | Cycle arrangements / make a fresh connected crazy shape |
 | **K** | Ask your selected character for a math fact |

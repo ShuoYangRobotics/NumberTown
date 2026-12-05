@@ -43,8 +43,8 @@ function assertExactForm(form, original) {
   assertConnected(form);
 }
 
-test('all fifty-one identities have cached immutable shapes and every factor orientation', () => {
-  assert.deepEqual(CHARACTERS.map(c => c.number), Array.from({ length: 51 }, (_, i) => i));
+test('all identities have cached immutable shapes and every factor orientation', () => {
+  assert.deepEqual(CHARACTERS.map(c => c.number), Array.from({ length: CHARACTERS.length }, (_, i) => i));
   for (const original of CHARACTERS) {
     const forms = getCharacterArrangements(original.number), first = forms[0];
     assert.equal(getCharacterArrangements(original.number), forms);
@@ -127,7 +127,7 @@ test('recognizable curated forms are connected actual stairs, T bars, L corners,
   }
 });
 
-test('every friend above thirty gets eight distinct compact funny forms before factor rectangles', () => {
+test('Thirty-One through Fifty retain eight distinct compact funny forms before factor rectangles', () => {
   const kinds = ['diamond', 'butterfly', 'window-frame', 'robot', 'rocket', 'puppy', 'castle', 'bridge'];
   for (let number = 31; number <= 50; number++) {
     const original = getCharacterDefinition(number), forms = getCharacterArrangements(number);
@@ -204,7 +204,7 @@ test('chunky castles have four towers and a doorway; bridges have a supported de
   }
 });
 
-test('seeded crazy shapes preserve every cube and stay connected, compact and varied for 0–50', () => {
+test('seeded crazy shapes preserve every cube and stay connected, compact and varied for 0–60', () => {
   const depths = new Set();
   for (const original of CHARACTERS) {
     const geometries = new Set(), ids = new Set();
@@ -233,7 +233,7 @@ test('seeded crazy shapes preserve every cube and stay connected, compact and va
 });
 
 test('stable cycling restores original depth, window holes and exact cells; Zero and One do not invent shapes', () => {
-  for (let number = 0; number <= 50; number++) {
+  for (let number = 0; number <= CHARACTERS.at(-1).number; number++) {
     const forms = getCharacterArrangements(number);
     let form = forms[0];
     for (let index = 1; index < forms.length; index++) { form = getNextArrangement(number, form.formId); assert.equal(form, forms[index]); }
@@ -320,7 +320,7 @@ test('placement preserves the caller guard and checks it against the new body at
 
 test('every rendered arrangement retains unit cubes; faces, arms and feet attach to occupied surface cells', () => {
   for (const original of CHARACTERS) {
-    for (const definition of [...getCharacterArrangements(original.number), ...([3, 8, 21, 27, 36, 40, 41, 43, 45, 47, 50].includes(original.number) ? [createCrazyArrangement(original.number, 3), createCrazyArrangement(original.number, 17)] : [])]) {
+    for (const definition of [...getCharacterArrangements(original.number), ...([3, 8, 21, 27, 36, 40, 41, 43, 45, 47, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60].includes(original.number) ? [createCrazyArrangement(original.number, 3), createCrazyArrangement(original.number, 17)] : [])]) {
       const label = `${original.number}/${definition.formId}`, model = createCharacter(original.number, { definition });
       const blocks = [];
       model.root.updateMatrixWorld(true);

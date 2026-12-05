@@ -10,8 +10,8 @@ const voices = Object.freeze([
 ]);
 const sound = ({ pitch, rate, volume }) => ({ pitch, rate, volume });
 
-test('all 51 friends have stable, distinct timbre and pace at full volume', () => {
-  assert.deepEqual(CHARACTERS.map(character => character.number), Array.from({ length: 51 }, (_, i) => i));
+test('all selectable friends have stable, distinct timbre and pace at full volume', () => {
+  assert.deepEqual(CHARACTERS.map(character => character.number), Array.from({ length: CHARACTERS.length }, (_, i) => i));
   const profiles = CHARACTERS.map(({ number }) => getVoiceProfile(number));
   assert.equal(new Set(profiles.map(profile => JSON.stringify(sound(profile)))).size, CHARACTERS.length);
   assert.ok(new Set(profiles.map(profile => profile.pitch)).size > 1);
@@ -30,7 +30,7 @@ test('all 51 friends have stable, distinct timbre and pace at full volume', () =
 test('neighboring numbers contrast audibly even when only one natural voice is installed', () => {
   const profiles = CHARACTERS.map(({ number }) => getVoiceProfile(number, [voices[0]]));
   assert.equal(new Set(profiles.map(profile => profile.voice)).size, 1);
-  assert.equal(new Set(profiles.map(({ pitch, rate }) => `${pitch}:${rate}`)).size, 51,
+  assert.equal(new Set(profiles.map(({ pitch, rate }) => `${pitch}:${rate}`)).size, CHARACTERS.length,
     'uniqueness must come from timbre and pace, never from volume');
   for (let number = 1; number < profiles.length; number++) {
     const previous = profiles[number - 1], current = profiles[number];
@@ -91,7 +91,7 @@ test('novelty, whispering, singing and robotic voices are never selected', () =>
 test('unknown English names fall back to the browser default rather than guessing at timbre', () => {
   for (const list of [[], null, {}, 'English', [voices[4]], [null, {}, { lang: 'en-US' }],
     [voice('Unknown Robot', 'en-US', true, { default: true })], [voice('English Meadow')]]) {
-    for (const number of [0, 16, 28, 40, 50]) assert.deepEqual(getVoiceProfile(number, list), getVoiceProfile(number));
+    for (const number of [0, 16, 28, 40, 50, 51, 60]) assert.deepEqual(getVoiceProfile(number, list), getVoiceProfile(number));
   }
 });
 
@@ -153,7 +153,7 @@ test('late voice availability keeps settings stable, Zero is distinct, and inval
   assert.notDeepEqual(getVoiceProfile(0), getVoiceProfile(1));
   assert.notDeepEqual(getVoiceProfile(50), getVoiceProfile(1));
   for (const { number } of CHARACTERS) assert.deepEqual(sound(getVoiceProfile(number, voices)), sound(getVoiceProfile(number)));
-  for (const invalid of [-1, 51, 1.5, NaN, Infinity, undefined, null, '', '  ', true, {}, [], Symbol('invalid')]) {
+  for (const invalid of [-1, CHARACTERS.at(-1).number + 1, 1.5, NaN, Infinity, undefined, null, '', '  ', true, {}, [], Symbol('invalid')]) {
     assert.deepEqual(getVoiceProfile(invalid, voices), getVoiceProfile(1, voices));
   }
 });

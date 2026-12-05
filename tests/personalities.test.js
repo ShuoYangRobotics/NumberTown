@@ -33,7 +33,7 @@ test('Zero has no blocks and a distinct, gentle voice in all six emotions', () =
   assert.equal(lines.size, moods.length);
 });
 
-test('all fifty-one friends have at least three different personal happy remarks', () => {
+test('all friends have at least three different personal happy remarks', () => {
   const signatures = new Set();
   for (const { number } of CHARACTERS) {
     const lines = new Set(samples.map(value => chooseRemark(number, {}, () => value).text));
@@ -129,7 +129,7 @@ test('new friends retain dice, rainbow, helping, square, and counting personalit
   }
 });
 
-test('Eleven through Fifty retain their own personality in every emotion', () => {
+test('Eleven through Sixty retain their own personality in every emotion', () => {
   const patterns = {
     11: /eleven|football|ball|team|goal/i,
     12: /twelve|rectangle/i,
@@ -171,6 +171,16 @@ test('Eleven through Fifty retain their own personality in every emotion', () =>
     48: /forty-eight|rectangle|pattern|spectacles/i,
     49: /forty-nine|square|rainbow/i,
     50: /fifty|five tens|star|showtime/i,
+    51: /fifty-one|sticker|collection/i,
+    52: /fifty-two|top.hat|perform|show/i,
+    53: /fifty-three|sunny|yellow/i,
+    54: /fifty-four|board game|game/i,
+    55: /fifty-five|staircase|step/i,
+    56: /fifty-six|helping hands|superhero|rainbow spikes/i,
+    57: /fifty-seven|rainbow/i,
+    58: /fifty-eight|spectacles|tilted hat/i,
+    59: /fifty-nine|magnet/i,
+    60: /sixty|six tens/i,
   };
   for (const [number, pattern] of Object.entries(patterns)) {
     const personalLines = new Set();
@@ -287,9 +297,13 @@ function checkMathFact(text, number, definition = CHARACTERS.find(item => item.n
         assert.ok(definition.cells.some(cell => cell.x === x && cell.y === y), `${text} has a missing cell at ${x},${y}`);
       }
     }
-  } else if ((match = text.match(/^I am a (\d+) by (\d+) by (\d+) cube!$/))) {
+  } else if ((match = text.match(/^(\d+) × (\d+) × (\d+) = (\d+)\.$/))) {
+    assert.equal(+match[1] * +match[2] * +match[3], +match[4], text);
+    assert.equal(+match[4], number);
+  } else if ((match = text.match(/^I am a (\d+) by (\d+) by (\d+) (cube|cuboid)!$/))) {
     const width = +match[1], height = +match[2], depth = +match[3];
-    assert.equal(width, height); assert.equal(height, depth);
+    assert.ok(width > 1 && height > 1 && depth > 1);
+    assert.equal(match[4], width === height && height === depth ? 'cube' : 'cuboid');
     assert.equal(width * height * depth, number);
     assert.equal(definition.width, width); assert.equal(definition.height, height);
     assert.equal(definition.depth, depth);
@@ -340,8 +354,8 @@ function checkMathFact(text, number, definition = CHARACTERS.find(item => item.n
   }
 }
 
-test('all facts for Zero through Fifty are short, unique, and mathematically true', () => {
-  assert.deepEqual(CHARACTERS.map(character => character.number), Array.from({ length: 51 }, (_, number) => number));
+test('all facts for Zero through Sixty are short, unique, and mathematically true', () => {
+  assert.deepEqual(CHARACTERS.map(character => character.number), Array.from({ length: CHARACTERS.length }, (_, number) => number));
   for (const { number } of CHARACTERS) {
     const facts = getMathFacts(number);
     assert.ok(Object.isFrozen(facts));
@@ -375,7 +389,7 @@ test('Zero teaches identities and valid division without claiming a block shape'
 });
 
 test('every friend teaches operations, parity, factors, and accurate number categories', () => {
-  const primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47];
+  const primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59];
   const squares = [0, 1, 4, 9, 16, 25, 36, 49];
   const cubes = [0, 1, 8, 27];
   for (const { number } of CHARACTERS) {
@@ -480,6 +494,26 @@ test('Forty-One through Fifty describe their frames, staircase, rectangles and s
   assert.ok(getMathFacts(50).includes('50 is 5 tens and 0 ones.'));
 });
 
+test('Fifty-One through Sixty describe their real shapes, primes and five-tens splits', () => {
+  for (let number = 51; number <= 60; number++) {
+    const facts = getMathFacts(number);
+    assert.ok(facts.includes(`50 + ${number - 50} = ${number}.`));
+    assert.ok(facts.includes(`${2 * number} divided by 2 is ${number}.`));
+  }
+  for (const [number, width, height] of [[51, 3, 17], [52, 4, 13], [54, 9, 6], [57, 3, 19], [60, 6, 10]]) {
+    assert.ok(getMathFacts(number).includes(`I am a ${width} by ${height} rectangle!`));
+  }
+  for (const number of [53, 59]) {
+    assert.ok(getMathFacts(number).includes(`${number} is prime: its only factors are 1 and ${number}.`));
+  }
+  for (const number of [53, 55, 56, 58, 59]) {
+    assert.ok(getMathFacts(number).includes(`My ${number} blocks form one connected shape.`));
+    assert.ok(getMathFacts(number).every(text => !text.startsWith('I am a ')));
+  }
+  assert.ok(getMathFacts(55).includes('My 10 steps have 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 = 55 blocks.'));
+  assert.ok(getMathFacts(60).includes('60 is 6 tens and 0 ones.'));
+});
+
 test('every nonnegative addition split and varied exact operations are selectable', () => {
   for (const { number } of CHARACTERS) {
     const facts = getMathFacts(number);
@@ -518,7 +552,7 @@ test('every real arrangement teaches its current orientation without stale origi
       } else {
         assert.ok(facts.every(text => !/^I am a \d+ by \d+ (square|rectangle)!$/.test(text)), 'irregular or deep shapes must not claim their bounding rectangle is full');
         if (isConnected(arrangement.cells)) assert.ok(facts.includes(`My ${character.number} blocks form one connected shape.`)
-          || facts.some(text => /^I am .* cube!$/.test(text)), 'connected irregular and solid cube variants get a truthful current-shape fact');
+          || facts.some(text => /^I am .* (cube|cuboid)!$/.test(text)), 'connected irregular and solid variants get a truthful current-shape fact');
       }
       for (const emotion of moods) for (let index = 0; index < facts.length; index++) {
         const sample = (index + .5) / facts.length;
@@ -597,6 +631,24 @@ test('rotated rectangles, flattened cubes, and changed stairs/frame keep only tr
   assert.ok(getMathFacts(28, form(28, 4, 7)).includes('33 - 5 = 28.'), 'ordinary subtraction remains true after the frame changes shape');
 });
 
+test('solid cuboids teach their actual three dimensions and omit claims for hollow or mislabeled bodies', () => {
+  const cuboid = getCharacterArrangements(60).find(form => form.width === 3 && form.height === 4 && form.depth === 5);
+  assert.ok(cuboid, 'Sixty needs its three-by-four-by-five solid transformation');
+  const facts = getMathFacts(60, cuboid);
+  assert.ok(facts.includes('I am a 3 by 4 by 5 cuboid!'));
+  assert.ok(facts.includes('3 × 4 × 5 = 60.'));
+  assert.ok(facts.every(text => !/^I am .* (rectangle|cube)!$/.test(text)));
+  for (const text of facts) checkMathFact(text, 60, cuboid);
+  assert.equal(toSpokenMath('3 × 4 × 5 = 60.'), '3 times 4 times 5 equals 60.');
+  const translated = { ...cuboid, width: 99, height: 99, depth: 99,
+    cells: cuboid.cells.map(cell => ({ ...cell, x: cell.x + 10, y: cell.y - 8, z: cell.z + 7 })) };
+  assert.deepEqual(getMathFacts(60, translated), facts, 'occupied cubes, rather than labels, determine dimensions');
+  const incomplete = { ...cuboid, cells: cuboid.cells.map((cell, index) => index ? cell : { ...cell, x: 30 }) };
+  assert.ok(getMathFacts(60, incomplete).every(text => !text.includes('cuboid') && text !== '3 × 4 × 5 = 60.'));
+  assert.ok(getMathFacts(60).includes('I am a 6 by 10 rectangle!'), 'the original Sixty remains flat');
+  assert.ok(getMathFacts(27).includes('I am a 3 by 3 by 3 cube!'), 'equal dimensions keep the cube name');
+});
+
 test('malformed current arrangements omit shape claims instead of reverting to the original body', () => {
   const original = CHARACTERS.find(character => character.number === 27);
   const malformed = [null, {}, { cells: [] }, { ...original, number: 26 },
@@ -613,8 +665,8 @@ test('malformed current arrangements omit shape claims instead of reverting to t
 
 test('the character range follows the data and invalid inputs safely fall back to One', () => {
   const highest = CHARACTERS.at(-1).number;
-  assert.equal(highest, 50);
-  assert.equal(CHARACTERS.length, 51);
+  assert.equal(highest, 60);
+  assert.equal(CHARACTERS.length, 61);
   assert.deepEqual(getMathFacts(CHARACTERS.length), getMathFacts(1), 'cast length is not the highest number');
   assert.ok(getMathFacts(highest).includes(`I have ${highest} equal blocks.`));
   assert.deepEqual(getMathFacts(String(highest)), getMathFacts(highest));

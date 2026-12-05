@@ -1,6 +1,6 @@
 # Playing NumberTown
 
-[Launch the game](../README.md#run-locally), then choose a friend and explore. The game has 51 characters numbered **0–50**. Choosing a wandering friend gives you control at their current location.
+[Launch the game](../README.md#run-locally), then choose a friend and explore. The game has 61 characters numbered **0–60**. Choosing a wandering friend gives you control at their current location.
 
 ## Controls
 
@@ -24,7 +24,7 @@
 | Map: Follow me / Fit entire map | Find your character / see the whole town |
 | 1–9 and 0 | Choose One through Ten; the single 0 key chooses Ten |
 | Shift + 1–9 and 0 | Choose Eleven through Twenty |
-| Tab, number, Enter | Choose any friend from Zero through Fifty |
+| Tab, number, Enter | Choose any friend from Zero through Sixty |
 | Hold Tab, type a number, release Tab | Choose any friend with a held shortcut |
 | Number field + Go | Choose any friend using the field |
 | Thumbnails / previous and next buttons / [ and ] | Choose a friend from the full cast |
@@ -35,7 +35,7 @@
 | View sea / View town | Frame the view from a scenic deck |
 | Tour garden / Stop tour | Follow or stop the seabed loop |
 
-The bottom strip scrolls through all 51 thumbnails. To choose Zero directly, use **Tab + 0** or Zero’s thumbnail. **Escape** cancels number entry. Tab opens the number field when the game has focus; in menus, dialogs, and other controls, Tab and Shift + Tab keep their normal focus behavior.
+The bottom strip scrolls through all 61 thumbnails. To choose Zero directly, use **Tab + 0** or Zero’s thumbnail. **Escape** cancels number entry. Tab opens the number field when the game has focus; in menus, dialogs, and other controls, Tab and Shift + Tab keep their normal focus behavior.
 
 On touch screens, use the direction pad, Hop, and the nearby activity buttons for kicking, picking up, and throwing. Drag with one finger to orbit and pinch with two fingers to zoom.
 
@@ -66,7 +66,7 @@ The world spans **1,360 × 780 units**, with **90 houses**: 65 on the west bank 
 
 Zero is a small floating coral smile with a black **0** above it. It has no body cubes, eyes, or limbs. Zero can move, hop, change expression, wander, and share facts about zero.
 
-One through Fifty each contain exactly their number of equal **1 × 1 × 1 cubes**, for **1,275 cubes** across the cast. Some original shapes are rectangles, while others have steps, extra columns, or gaps. Sixteen is a 4 × 4 square. Twenty-One is a 3 × 7 explorer carrying a modeled backpack; choose **View backpack** to inspect the camping gear and **View face** to turn back. Twenty-Seven is a true **3 × 3 × 3 cube**. Twenty-Eight is a **3 × 11 frame with five openings**, so 33 − 5 = 28.
+One through Sixty each contain exactly their number of equal **1 × 1 × 1 cubes**, for **1,830 cubes** across the cast. Some original shapes are rectangles, while others have steps, extra columns, or gaps. Sixteen is a 4 × 4 square. Twenty-One is a 3 × 7 explorer carrying a modeled backpack; choose **View backpack** to inspect the camping gear and **View face** to turn back. Twenty-Seven is a true **3 × 3 × 3 cube**. Twenty-Eight is a **3 × 11 frame with five openings**, so 33 − 5 = 28.
 
 Press **T** to cycle through factor rectangles, connected steps and other irregular forms, tens with the last digit above or beside them, and a crazy shape, then return to the original. Press **Shift + T** or the dice button for a fresh random arrangement. Every cube remains joined to the body by shared faces; no cubes overlap or change size. Two has only two orientations; Zero and One have no alternative arrangements. Cubes keep their size and colors, while the face and accessories adapt to the arrangement. Movement, collision checks, roaming routes, and camera framing use the current form. A shape that needs more room is skipped when you press T again. Zero has no blocks to rearrange, and One has only its 1 × 1 form, so their Change shape buttons are disabled.
 
@@ -84,13 +84,25 @@ Sound starts muted. The sound button controls both voices and pet calls. Dogs us
 
 ## New friends and bigger markets
 
-Forty-One through Fifty join the town with their reference colors and accessories. Look for Forty-Two’s rainbow belt, Forty-Three’s open frame, Forty-Five’s staircase, Forty-Seven’s rainbow tower, Forty-Nine’s rainbow combs, and Fifty’s star eye. All 51 identities are selectable with **Tab + number**.
+Forty-One through Fifty join the town with their reference colors and accessories. Look for Forty-Two’s rainbow belt, Forty-Three’s open frame, Forty-Five’s staircase, Forty-Seven’s rainbow tower, Forty-Nine’s rainbow combs, and Fifty’s star eye. All 61 identities are selectable with **Tab + number**.
 
 For numbers above 30, the first eight **T** transformations are a diamond, butterfly wings, picture frame, robot, rocket, puppy, 3D castle, and 3D bridge. Rectangles, tens-and-ones shapes, and connected crazy forms remain in the cycle. Every shape keeps the exact number and colors of its cubes.
 
 The town now has **65 west-bank homes and 25 east-bank homes**, plus **20 stores in West Market and 10 in East Market**. Wider shop fronts, forecourts, promenades, and bridges give large friends more room. The train park is farther east beyond East Market.
 
 Only your selected Numberblock shares number facts; nearby Numberblobs can answer with their own greetings. Clear natural English voices use comfortable pitch, pace, and volume; the precise voice depends on your browser. Math remarks vary addition splits (such as 11 + 19 = 30) and explain exact subtraction or division. Meeting nearby friends occasionally starts a calculation involving both numbers, such as 30 × 5 = 150 or 30 ÷ 5 = 6. Division never uses zero as a divisor, and subtraction answers stay nonnegative.
+
+## Fifty-One through Sixty
+
+Use **Tab**, type **51–60**, and press **Enter** to meet the newest friends. Fifty-One has triangular decorations, Fifty-Two wears a top hat and suit, Fifty-Three has a yellow three, Fifty-Four has a grid-game bow tie, and Fifty-Five forms a ten-step staircase. Fifty-Six wears a rainbow-spiked mask, Fifty-Seven carries seven rainbow blocks, Fifty-Eight has eight pink blocks, Fifty-Nine has a gray U-shaped magnet, and Sixty has a purple 6 × 10 body with eyes at the sides.
+
+Press **T** to explore their larger shape collections, including a sailing boat, garden snail, dinosaur, and arched gateway. Fifty-One also has a compact L arrangement, and Fifty-Eight can spread into a wide body with eight pink blocks on top. Every form still has exactly the character's number of cubes, with face-to-face connections and the same color counts. **Shift + T** makes another random connected shape. Eyes, arms, and accessories adapt to occupied cubes, and larger forms may need an open street or square.
+
+Numbers with three-dimensional factor combinations can become solid cuboids, including **54 = 3 × 3 × 6** and **60 = 3 × 4 × 5**. Prime numbers such as 53 and 59 do not have a solid cuboid with three sides greater than one. The selected friend’s shape facts describe the arrangement currently on screen.
+
+![Fifty-Nine in town with its nine-cube gray magnet and colored poles](screenshots/fifty-nine.jpg)
+
+![Sixty transformed into a solid 3 by 4 by 5 cuboid on the football field](screenshots/sixty-cuboid.jpg)
 
 ## Numberblob neighbors
 

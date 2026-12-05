@@ -133,8 +133,8 @@ test('a short queued trip proceeds while another friend searches for an unreacha
   assert.ok(controller.stateFor(walking).visits >= 1, 'a large search must not block a short, clear walk for twelve seconds');
 });
 
-test('all fifty unselected friends keep exploring the assembled town within a frame budget', () => {
-  assert.equal(CHARACTERS.length, 51);
+test('all unselected friends keep exploring the assembled town within a frame budget', () => {
+  assert.equal(CHARACTERS.length, 61);
   const players = CHARACTERS.map((character, index) => friend(character.number, FRIEND_STARTS[index].x, FRIEND_STARTS[index].z, getCharacterMetrics(character.number).radius));
   const active = players.find(p=>p.number===11), original = { ...active }, times = [], choices = players.map(() => new Set());
   const destinations=[...LANDMARKS, PARK_LANDMARK, FOOTBALL_LANDMARK, ...BRIDGE_LANDMARKS, BEACH_LANDMARK];
