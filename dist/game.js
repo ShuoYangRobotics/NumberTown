@@ -32,11 +32,14 @@ import { createBlobDialogue, getNumberblobVoiceProfile, toNumberblobSpeech } fro
 import { createNumberEncounters } from './number-encounters.js';
 import { isInSea, waterDepthAt, immersionFor, cameraWaterBlend } from './water-view.js';
 import { mountTownMap } from './town-map.js';
-import { SUMMIT, SUMMIT_DECK, MOUNTAIN_TRAIL, MOUNTAIN_TRAIL_LANDMARK, SUMMIT_LANDMARK, mountainHeight, isOnMountainRoute, nearestTrailPoint, mountainProgress } from './mountain-route.js';
+import { createCableCar } from './cable-car.js';
+import { BASE_DECK, SKY_DECK, BASE_LANDMARK, SKY_LANDMARK, TOP_STATION, TRIP_SECONDS, boardingStation, stationLanding, onDeck, createCableState, boardCable, stepCable, passengerPose } from './cable-route.js';
+import { startMountainWalk, walkVelocity } from './mountain-walk.js';
+import { MID_DECK, MID_LANDMARK, SUMMIT_DECK, MOUNTAIN_TRAIL, MOUNTAIN_TRAIL_LANDMARK, SUMMIT_LANDMARK, mountainHeight, isOnMountainRoute, nearestTrailPoint, mountainProgress } from './mountain-route.js';
 
 const ALL_OBSTACLES=[...OBSTACLES,...PARK_OBSTACLES,...FOOTBALL_OBSTACLES,...TERRAIN_OBSTACLES,...TRAIN_OBSTACLES];
-const ALL_PLACES=[...LANDMARKS,PARK_LANDMARK,FOOTBALL_LANDMARK,HILL_LANDMARK,LOOKOUT_LANDMARK,...BRIDGE_LANDMARKS,BEACH_LANDMARK,WATER_PLAY_LANDMARK,UNDERWATER_LANDMARK,MOUNTAIN_LANDMARK,MOUNTAIN_TRAIL_LANDMARK,SUMMIT_LANDMARK,TRAIN_LANDMARK];
-const roaming=createRoamingController({obstacles:ALL_OBSTACLES,world:WORLD,shouldStay:p=>shouldStayAtScenicSpot(p)||isInSea(p),dynamicObstacles:player=>townResidents().filter(resident=>bodiesOverlap(player,resident)),destinations:ALL_PLACES.filter(p=>!['hill','lookout','summit','mountain-trail','mountains','water-play','seabed','train-park'].includes(p.id))});
+const ALL_PLACES=[...LANDMARKS,PARK_LANDMARK,FOOTBALL_LANDMARK,HILL_LANDMARK,LOOKOUT_LANDMARK,...BRIDGE_LANDMARKS,BEACH_LANDMARK,WATER_PLAY_LANDMARK,UNDERWATER_LANDMARK,MOUNTAIN_LANDMARK,MOUNTAIN_TRAIL_LANDMARK,MID_LANDMARK,SUMMIT_LANDMARK,BASE_LANDMARK,SKY_LANDMARK,TRAIN_LANDMARK];
+const roaming=createRoamingController({obstacles:ALL_OBSTACLES,world:WORLD,shouldStay:p=>shouldStayAtScenicSpot(p)||isInSea(p),dynamicObstacles:player=>townResidents().filter(resident=>bodiesOverlap(player,resident)),destinations:ALL_PLACES.filter(p=>!['hill','lookout','mid-deck','cable-base','sky-deck','summit','mountain-trail','mountains','water-play','seabed','train-park'].includes(p.id))});
 const BRIDGE_IDS=new Set(BRIDGE_LANDMARKS.map(p=>p.id));
 const townCounts={westHouses:BUILDINGS.filter(b=>b.kind==='house'&&b.bank==='west').length,eastHouses:BUILDINGS.filter(b=>b.kind==='house'&&b.bank==='east').length,houses:BUILDINGS.filter(b=>b.kind==='house').length,stores:BUILDINGS.filter(b=>['shop','bakery','cafe'].includes(b.kind)).length,westStores:BUILDINGS.filter(b=>b.bank==='west'&&['shop','bakery','cafe'].includes(b.kind)).length,eastStores:BUILDINGS.filter(b=>b.bank==='east'&&['shop','bakery','cafe'].includes(b.kind)).length};
 const $ = selector => document.querySelector(selector);
@@ -63,6 +66,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 const scene = new THREE.Scene();
+const alpineSky=new THREE.Color('#96cce4');
 const skyColor=new THREE.Color('#dcecf0'),underwaterColor=new THREE.Color('#73bac6');
 scene.background = skyColor.clone();
 scene.fog = new THREE.Fog(skyColor, 260, 800);
@@ -78,6 +82,11 @@ sunlight.shadow.normalBias = .035;
 scene.add(sunlight, sunlight.target);
 const fillLight = new THREE.DirectionalLight('#d8eaf5', .8); fillLight.position.set(85,25,10); scene.add(fillLight);
 const town = createTown(), landscape=createLandscape(), park=createPark(), football=createFootball(), ballState=createBallState();
+const cable=createCableCar(),cableState=createCableState();
+const riding=()=>cableState.rider!==null;
+let panorama=null;
+scene.add(cable.root);
+cable.update(0,false);
 const waterBall=createWaterBall(), waterBallState=createWaterBallState();
 const seaLife=createSeaLife(),underwaterGarden=createUnderwaterGarden(),trainPark=createTrainPark(),trainState=createTrainState();
 const encounters=createAnimalEncounters(),numberEncounters=createNumberEncounters();
@@ -103,7 +112,7 @@ const numberblobs=createNumberblobs({obstacles:ALL_OBSTACLES,world:WORLD,graph:t
 scene.add(townPets.root,numberblobs.root);
 function townResidents(){return [...townPets.animalPoses(),...numberblobs.animalPoses()];}
 let active = players.find(player=>player.number===27);
-const camera = new THREE.PerspectiveCamera(42, 1, .3, 1300);
+const camera = new THREE.PerspectiveCamera(42, 1, .3, 2950);
 const orbit = {yaw:.26, elevation:.64, distance:76, targetDistance:76};
 const cameraOccluders=buildingOccluders(BUILDINGS);
 let cameraLift=0;
@@ -159,9 +168,16 @@ for(const definition of CHARACTERS){
 }
 function focusGame(){canvas.focus({preventScroll:true});}
 function selectFriend(number, initial=false){
+  if(riding())return;
+  panorama=null;
   const next=players.find(p=>p.number===number)||players.find(p=>p.number===1);
   if(next!==active){exitTrain();releaseWaterBall(waterBallState,active);}
-  cancelVoice();active=next;clearInput();roaming.select(active,time);active.yaw=orbit.yaw-(active.number===27&&active.formId==='original'?.45:0);
+  cancelVoice();
+  if(Math.abs(bodyHeight(next)-bodyHeight(active))>60){
+    target.set(next.x,bodyHeight(next)+Math.max(1.4,next.height*.5),next.z);
+    orbit.targetDistance=60;orbit.elevation=.63;
+  }
+  active=next;clearInput();roaming.select(active,time);active.yaw=orbit.yaw-(active.number===27&&active.formId==='original'?.45:0);
   document.querySelectorAll('.friend-card').forEach(button=>button.setAttribute('aria-pressed',String(+button.dataset.number===active.number)));
   $('#friend-name').textContent=active.name;$('#friend-description').textContent=active.description;
   $('#block-count').textContent=`${active.number} ${active.number===1?'cube':'cubes'}`;
@@ -198,7 +214,7 @@ function fitCharacterView(preserve=false){
   orbit.targetDistance=preserve?Math.max(orbit.targetDistance,fitted):fitted;zoom(0);
 }
 function transformFriend(crazy=false){
-  if(modalOpen()||trainState.rider!==null)return;
+  if(modalOpen()||trainState.rider!==null||riding())return;
   if(crazy&&active.number<3)return;
   let definition;
   if(crazy){
@@ -216,6 +232,10 @@ function transformFriend(crazy=false){
   const placement=findArrangementPosition(active,definition,{obstacles:walkingObstacles(active),world:WORLD,maxDistance:8,groundHeight,
     canPlace:(position,metrics)=>hasBodyClearance({...active,...definition,...metrics,...position,jump:0},players.filter(p=>p!==active&&p.number!==trainState.rider))});
   if(!placement){updateShapeInfo(`More room needed for ${definition.width} × ${definition.height}. Press T for the next shape.`);focusGame();return;}
+  applyShape(definition,placement);
+  updateShapeInfo();updateLocation();fitCharacterView();remark(active,{shape:true});tone();focusGame();
+}
+function applyShape(definition,placement){
   const model=createCharacter(active.number,{definition}),oldModel=active.model;
   clearInput();cancelVoice();
   Object.assign(active,definition,placement.metrics,placement.position,{definition,model,formId:definition.formId,jump:0,jumpVelocity:0});
@@ -223,7 +243,12 @@ function transformFriend(crazy=false){
   model.root.userData.playerNumber=active.number;model.setEmotion(active.emotion);
   scene.add(model.root);scene.remove(oldModel.root);oldModel.dispose();
   roaming.pause(active,time);bubbles[0].until=0;active.lastText='';
-  updateShapeInfo();updateLocation();fitCharacterView();remark(active);tone();focusGame();
+}
+function restoreTravelShape(){
+  const original=getCharacterArrangements(active.number)[0];
+  applyShape(original,{metrics:getCharacterMetrics(original),position:{x:active.x,z:active.z}});
+  active.formCursor=original.formId;
+  updateShapeInfo('Back to the original shape to fit here.');
 }
 $('#transform-shape').addEventListener('click',()=>transformFriend());
 $('#crazy-shape').addEventListener('click',()=>transformFriend(true));
@@ -243,14 +268,48 @@ function updateMood(){
 function setEmotion(player,emotion,seconds=16){player.emotion=emotion;player.moodUntil=time+seconds;player.model.setEmotion(emotion);if(player===active)updateMood();}
 function closeMood(){$('#mood-menu').hidden=true;$('#mood-toggle').setAttribute('aria-expanded','false');}
 $('#mood-toggle').addEventListener('click',()=>{const open=$('#mood-menu').hidden;$('#mood-menu').hidden=!open;$('#mood-toggle').setAttribute('aria-expanded',String(open));clearInput();});
-const placeIcons={'town-square':'⌘',pond:'≈',park:'☼',football:'⚽',hill:'△',river:'≋',beach:'☀','mountain-trail':'♧','train-park':'🚂'};
-for(const id of ['town-square','pond','park','football','hill','river','beach','mountain-trail','train-park']){
+const placeIcons={'town-square':'⌘',pond:'≈',park:'☼',football:'⚽',hill:'△',river:'≋',beach:'☀','mountain-trail':'△','cable-base':'🚠','train-park':'🚂'};
+for(const id of ['town-square','pond','park','football','hill','river','beach','mountain-trail','cable-base','train-park']){
   const place=ALL_PLACES.find(item=>item.id===id);if(!place)continue;
   const button=document.createElement('button');button.type='button';button.dataset.place=id;button.innerHTML=`<span aria-hidden="true">${placeIcons[id]}</span>${id==='river'?'River':id==='mountains'?'Mountains':place.name}`;
   button.addEventListener('click',()=>visit(place));$('#destinations').append(button);
 }
 function walkingObstacles(player){return [...ALL_OBSTACLES,...players.filter(p=>p!==player&&p.number!==trainState.rider&&bodiesOverlap(p,player)).map(p=>({x:p.x,z:p.z,radius:p.radius+.08})),...townResidents().filter(resident=>bodiesOverlap(player,resident))];}
+function enterCable(){
+  if(modalOpen()||trainState.rider!==null||!boardCable(cableState,active))return;
+  releaseWaterBall(waterBallState,active);resetSwimming(active);
+  clearInput();closeMood();cancelVoice();petAudio.stop();
+  bubbles[0].until=blobBubble.until=petBubble.until=0;
+  active.jump=active.jumpVelocity=0;
+  // Fit just the passenger model between the seats. Its walking footprint and
+  // number of blocks stay unchanged and the world scale returns at the stop.
+  const scale=Math.min(1,3.3/active.model.root.userData.visualHeight,3.1/(active.width+1.5),3.1/(active.depth||1));
+  active.model.root.scale.setScalar(scale);
+  active.yaw=cableState.secondary?Math.PI/2:-Math.PI/2;
+  roaming.pause(active,time);
+  $('#game').classList.add('riding');$('#open-map').disabled=true;
+  const pose=passengerPose(cableState);
+  active.x=pose.x;active.z=pose.z;
+  target.set(pose.x,pose.y+3.6,pose.z);
+  orbit.yaw=(cableState.secondary?1:-1)*(cableState.ascending?1.32:Math.PI-1.32);
+  orbit.elevation=.41;orbit.distance=orbit.targetDistance=26;zoom(0);
+  updateLocation();focusGame();tone();
+}
+
+function updateCable(dt){
+  const destination=stepCable(cableState,dt,isDown(' '));
+  cable.update(cableState.t,riding());
+  const pose=passengerPose(cableState);
+  active.x=pose.x;active.z=pose.z;
+  if(!destination)return;
+  $('#game').classList.remove('riding');$('#open-map').disabled=false;
+  active.model.root.scale.setScalar(1);
+  visit(destination);
+  tone();
+}
+
 function enterTrain(){
+  if(riding())return;
   if(trainState.rider!==null)return;
   if(!boardTrain(trainState,active)){activityMessage='Walk closer to the train, or choose Find train.';activityUntil=time+4;updateLocation();focusGame();return;}
   releaseWaterBall(waterBallState,active);clearInput();resetSwimming(active);active.jump=0;active.jumpVelocity=0;roaming.pause(active,time);
@@ -269,19 +328,31 @@ function exitTrain(focus=false){
   clearInput();activityUntil=0;trainPark.update(trainState,time);if(focus){updateLocation();focusGame();}
 }
 function visit(place){
+  if(riding())return;
   cancelVoice();blobBubble.until=0;petBubble.until=0;petAudio.stop();
   exitTrain();resetSwimming(active);
   releaseWaterBall(waterBallState,active);
   clearInput();closeMood();
   const peers=[...players.filter(p=>p!==active&&p.model.root.visible&&p.number!==trainState.rider),...townResidents()];
   const canPlace=position=>hasBodyClearance({...active,...position,jump:0,swimY:null},peers);
+  active.queueSpot=null;
+  const isStation=place.id===BASE_LANDMARK.id||place.id===SKY_LANDMARK.id;
+  const isHike=['mountain-trail','mid-deck','summit'].includes(place.id);
+  if(isHike&&active.radius>MID_DECK.entranceWidth/2-.2)restoreTravelShape();
+  const findLanding=()=>stationLanding(place,active.radius,p=>!collides(p.x,p.z,ALL_OBSTACLES,WORLD,active.radius)&&canPlace(p));
+  let landing=isStation?findLanding():null;
+  if(isStation&&!landing&&active.definition.transformed){
+    restoreTravelShape();
+    landing=findLanding();
+  }
   const arrival=place.id==='train-park'?boardingPoint(trainState):place.id==='mountain-trail'?(MOUNTAIN_TRAIL.find(p=>!collides(p.x,p.z,ALL_OBSTACLES,WORLD,active.radius)&&canPlace(p))||place.arrival):place.arrival;
-  Object.assign(active,nearestOpenPosition({x:arrival.x,z:arrival.z},ALL_OBSTACLES,WORLD,active.radius,canPlace));
+  Object.assign(active,landing??nearestOpenPosition({x:arrival.x,z:arrival.z},ALL_OBSTACLES,WORLD,active.radius,canPlace));
   roaming.pause(active,time);active.jump=0;active.jumpVelocity=0;currentPlace=place;
   const presets={
     'numberblob-homes':[Math.PI+.3,.4,30],market:[.3,.7,110],'east-market':[.3,.7,110],'orchard-lane':[.3,.64,90],'town-square':[.3,.64,76],pond:[.28,.68,90],park:[0,.48,115],football:[0,.64,70],
     hill:[Math.PI,.64,72],beach:[Math.PI,.45,100],'water-play':[Math.PI,.55,44],seabed:[Math.PI+.3,.32,30],mountains:[0,.43,180],
-    'mountain-trail':[.25,.59,180],summit:[Math.PI,.5,100],'train-park':[-Math.PI/2,.6,85],
+    'mountain-trail':[.16,.59,78],'mid-deck':[Math.PI+.15,.65,53],summit:[Math.PI,.64,64],
+    'cable-base':[-.4,.42,48],'sky-deck':[Math.PI+.41,.88,60],'train-park':[-Math.PI/2,.6,85],
   };
   const preset=presets[place.id]||(BRIDGE_IDS.has(place.id)?[0,.64,100]:[.26,.64,55]);
   [orbit.yaw,orbit.elevation,orbit.targetDistance]=preset;fitCharacterView(true);
@@ -294,11 +365,15 @@ function visit(place){
 function findPlace(player){
   if(trainState.rider===player.number||player.x>=TRAIN_PARK.bounds.minX-5&&player.x<=TRAIN_PARK.bounds.maxX+5&&player.z>=TRAIN_PARK.bounds.minZ-3&&player.z<=TRAIN_PARK.bounds.maxZ+5)return TRAIN_LANDMARK;
   if(inWaterPlayArea(player))return waterDepthAt(player)>10?UNDERWATER_LANDMARK:player.z>=WATER_PLAY.shoreZ-1?WATER_PLAY_LANDMARK:BEACH_LANDMARK;
+  if(riding() && player===active)return cableState.ascending?BASE_LANDMARK:SKY_LANDMARK;
+  if(onDeck(player,SKY_DECK))return SKY_LANDMARK;
+  if(onDeck(player,BASE_DECK))return BASE_LANDMARK;
   if(isOnMountainRoute(player.x,player.z)){
+    if(onDeck(player,MID_DECK))return MID_LANDMARK;
     if(Math.abs(player.x-SUMMIT_DECK.x)<=SUMMIT_DECK.width/2&&Math.abs(player.z-SUMMIT_DECK.z)<=SUMMIT_DECK.depth/2)return SUMMIT_LANDMARK;
     return MOUNTAIN_TRAIL_LANDMARK;
   }
-  return ALL_PLACES.filter(place=>!['mountain-trail','summit','water-play','seabed'].includes(place.id)&&Math.hypot(player.x-place.x,player.z-place.z)<place.radius).sort((a,b)=>Math.hypot(player.x-a.x,player.z-a.z)-Math.hypot(player.x-b.x,player.z-b.z))[0]||null;
+  return ALL_PLACES.filter(place=>!['mountain-trail','summit','mid-deck','sky-deck','cable-base','water-play','seabed'].includes(place.id)&&Math.hypot(player.x-place.x,player.z-place.z)<place.radius).sort((a,b)=>Math.hypot(player.x-a.x,player.z-a.z)-Math.hypot(player.x-b.x,player.z-b.z))[0]||null;
 }
 function inWaterPlayArea(player){return player.x>=WATER_PLAY.xMin&&player.x<=WATER_PLAY.xMax&&player.z>=WATER_PLAY.beachZ&&player.z<=WATER_PLAY.deepZ;}
 function isWaterActivity(player,place){return inWaterPlayArea(player)||place?.id==='beach'||waterBallState.heldBy===player.number;}
@@ -306,21 +381,21 @@ function carrierPose(player){return {...player,groundY:bodyHeight(player)-player
 function updateLocation(){
   const place=findPlace(active);
   if(place?.id!==currentPlace?.id){currentPlace=place;}
-  $('#location-name').textContent=place?.name||'Neighborhood lanes';
-  $('#bank-name').textContent=place?.id==='train-park'?'East discovery park':['water-play','seabed'].includes(place?.id)?'Southern Sea':['mountain-trail','summit'].includes(place?.id)?'Northern range':active.x<riverX(active.z)?'West bank':'East bank';
-  document.querySelectorAll('[data-place]').forEach(button=>button.classList.toggle('active',button.dataset.place===place?.id||(button.dataset.place==='river'&&BRIDGE_IDS.has(place?.id))||(button.dataset.place==='mountain-trail'&&place?.id==='summit')||(button.dataset.place==='beach'&&['water-play','seabed'].includes(place?.id))));
+  $('#location-name').textContent=riding()?'Cable car':place?.name||'Neighborhood lanes';
+  $('#bank-name').textContent=place?.id==='train-park'?'East discovery park':['water-play','seabed'].includes(place?.id)?'Southern Sea':['mountain-trail','mid-deck','summit','sky-deck','cable-base'].includes(place?.id)?'Northern range':active.x<riverX(active.z)?'West bank':'East bank';
+  document.querySelectorAll('[data-place]').forEach(button=>button.classList.toggle('active',button.dataset.place===place?.id||(button.dataset.place==='river'&&BRIDGE_IDS.has(place?.id))||(button.dataset.place==='mountain-trail'&&['summit','mid-deck'].includes(place?.id))||(button.dataset.place==='cable-base'&&place?.id==='sky-deck')||(button.dataset.place==='beach'&&['water-play','seabed'].includes(place?.id))));
   updateActivity(place);if(mapDialog.open)townMap.update(active);
 }
 function remark(player,context={}){
   // Only the friend under the user's control speaks; wandering friends stay quiet.
-  if(player!==active)return;
+  if(player!==active||riding())return;
   const next=chooseRemark(player.number,{emotion:player.emotion,lastText:player.lastText,...context,arrangement:player.definition,math:true});
   const nearby=Number.isInteger(context.nearbyNumber)&&context.nearbyNumber!==player.number&&players.some(p=>p.number===context.nearbyNumber);
   lastMathMode=nearby?'nearby':'solo';player.lastNearbyNumber=nearby?context.nearbyNumber:null;
   say(player,next.text,'math');
 }
 function say(player,text,kind='math'){
-  if(player!==active)return;
+  if(player!==active||riding())return;
   cancelVoice();blobBubble.until=0;petBubble.until=0;petAudio.stop();lastAutomaticSpeaker='number';
   player.lastText=text;player.lastRemarkKind=kind;
   if(kind!=='math')player.lastNearbyNumber=null;
@@ -333,6 +408,7 @@ function say(player,text,kind='math'){
   nextRemark=kind==='math'?time+14+Math.random()*6:Math.max(nextRemark,nextAutoSpeech);speak(text,player);
 }
 function updateAutomaticSpeech(){
+  if(riding()||panorama)return;
   const poses=players.map(player=>({number:player.number,x:player.x,y:bodyHeight(player),z:player.z,height:player.height,radius:player.radius,visible:player.model.root.visible,onFoot:player.number!==trainState.rider}));
   const selectedPose=poses.find(player=>player.number===active.number);
   // Observe arrivals while a line is playing, so a still-nearby friend can be
@@ -403,23 +479,24 @@ $('#inspect-backpack').addEventListener('click',()=>{
   zoom(0);updateBackpackButton();focusGame();
 });
 function tone(){if(muted)return;try{audioContext ||= new(window.AudioContext||window.webkitAudioContext)();audioContext.resume();const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();oscillator.frequency.setValueAtTime(490,audioContext.currentTime);oscillator.frequency.exponentialRampToValueAtTime(780,audioContext.currentTime+.13);gain.gain.setValueAtTime(.025,audioContext.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+.2);oscillator.connect(gain);gain.connect(audioContext.destination);oscillator.start();oscillator.stop(audioContext.currentTime+.2);}catch{}}
-function jump(){if(trainState.rider!==null||isInSea(active))return;if(modalOpen()||active.jump>.01||time-lastJumpAt<.4)return;active.jumpVelocity=7.4;hopCount++;lastJumpAt=time;setEmotion(active,'excited',6);tone();}
+function jump(){if(riding()||trainState.rider!==null||isInSea(active))return;if(modalOpen()||active.jump>.01||time-lastJumpAt<.4)return;active.jumpVelocity=7.4;hopCount++;lastJumpAt=time;setEmotion(active,'excited',6);tone();}
 $('#sound').addEventListener('click',()=>{muted=!muted;$('#sound').setAttribute('aria-pressed',String(!muted));$('#sound').setAttribute('aria-label',muted?'Turn sound on':'Turn sound off');$('#sound').title=muted?'Turn voices and animal sounds on':'Turn voices and animal sounds off';$('#sound-wave').setAttribute('d',muted?'m16 9 6 6m0-6-6 6':'M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14');petAudio.setMuted(muted);if(muted)cancelVoice();else remark(active);focusGame();});
 addEventListener('pointerdown',()=>petAudio.unlock());
 addEventListener('keydown',()=>petAudio.unlock());
 addEventListener('pagehide',()=>{petAudio.stop();cancelVoice();});
 
 const moves=['w','a','s','d','arrowup','arrowleft','arrowdown','arrowright','z','x'];
-function clearInput(){guidedWalk=null;gardenTour=null;keys.clear();touches.clear();tapUntil.clear();players.forEach(p=>p.moving=false);document.querySelectorAll('[data-move]').forEach(button=>button.classList.remove('active'));}
+function clearInput(){panorama=null;guidedWalk=null;gardenTour=null;keys.clear();touches.clear();tapUntil.clear();players.forEach(p=>p.moving=false);document.querySelectorAll('[data-move]').forEach(button=>button.classList.remove('active'));}
 addEventListener('keydown',event=>{
   if(event.metaKey||event.ctrlKey||event.altKey)return;
   if(['INPUT','TEXTAREA','SELECT'].includes(event.target.tagName)||event.target.isContentEditable)return;
   const key=event.key.toLowerCase();
   if(!event.repeat&&key==='m'&&!help.open){event.preventDefault();if(mapDialog.open)mapDialog.close();else openMap();return;}
   if(modalOpen())return;
+  if(riding() && !['q','r','c','+','=','-','_',' '].includes(key)){event.preventDefault();return;}
   if(moves.includes(key)){event.preventDefault();keys.add(key);if(!event.repeat)tapUntil.set(key,time+.075);closeMood();}
   if(key==='shift')keys.add('shift');
-  if(event.code==='Space'&&event.target.tagName!=='BUTTON'){event.preventDefault();if(trainState.rider!==null){keys.add(' ');if(!event.repeat)tapUntil.set(' ',time+.2);}else if(!event.repeat)jump();}
+  if(event.code==='Space'&&event.target.tagName!=='BUTTON'){event.preventDefault();if(trainState.rider!==null||riding()){keys.add(' ');if(!event.repeat)tapUntil.set(' ',time+.2);}else if(!event.repeat)jump();}
   if(!event.repeat&&/^Digit[0-9]$/.test(event.code)){
     const digit=+event.code.slice(-1);const number=event.shiftKey?(digit===0?20:digit+10):(digit===0?10:digit);selectFriend(number);
   }
@@ -428,17 +505,17 @@ addEventListener('keydown',event=>{
   if(!event.repeat&&key==='e'){const index=EMOTIONS.findIndex(m=>m.id===active.emotion);setEmotion(active,EMOTIONS[(index+1)%EMOTIONS.length].id,25);remark(active);}
   if(key==='q'||key==='r'){event.preventDefault();trainCameraFollow=false;if(guidedWalk)guidedWalk.autoCamera=false;keys.add(key);if(!event.repeat)orbit.yaw+=(key==='q'?-.12:.12);}
   if(!event.repeat&&key==='c')resetCamera();
-  if(!event.repeat&&key==='f'){event.preventDefault();if(findPlace(active)?.id==='train-park'){if(trainState.rider===null)enterTrain();}else playBall();}
+  if(!event.repeat&&key==='f'){event.preventDefault();if(boardingStation(active))enterCable();else if(findPlace(active)?.id==='train-park'){if(trainState.rider===null)enterTrain();}else playBall();}
   if(!event.repeat&&(key==='+'||key==='='))zoom(-3);
   if(!event.repeat&&(key==='-'||key==='_'))zoom(3);
   if(!event.repeat&&key==='[')adjacentFriend(-1);
   if(!event.repeat&&key===']')adjacentFriend(1);
-  if(key==='escape'){event.preventDefault();exitTrain();gardenTour=null;closeMood();}
+  if(key==='escape'){event.preventDefault();panorama=null;exitTrain();gardenTour=null;closeMood();}
 });
 mountCharacterShortcut({
   canvas,input:$('#jump-number'),button:$('#jump-to-friend'),status:$('#jump-status'),
   minNumber:players[0].number,maxNumber:players.at(-1).number,onSelect:selectFriend,
-  onBegin:()=>{clearInput();closeMood();},isBlocked:modalOpen,focusGame,
+  onBegin:()=>{clearInput();closeMood();},isBlocked:()=>modalOpen()||riding(),focusGame,
 });
 addEventListener('keyup',event=>keys.delete(event.key.toLowerCase()));
 addEventListener('blur',()=>{clearInput();pointerPositions.clear();drag=null;});
@@ -452,7 +529,7 @@ $('#touch-jump').addEventListener('pointerdown',event=>{event.preventDefault();j
 function isDown(...names){return names.some(name=>keys.has(name)||touches.has(name)||(tapUntil.get(name)||0)>time);}
 
 function zoom(delta){orbit.targetDistance=THREE.MathUtils.clamp(orbit.targetDistance+delta,17,330);$('#zoom-label').textContent=`${Math.round(46/orbit.targetDistance*100)}%`;$('#zoom-in').disabled=orbit.targetDistance<=17;$('#zoom-out').disabled=orbit.targetDistance>=330;}
-function resetCamera(){trainCameraFollow=false;if(guidedWalk)guidedWalk.autoCamera=false;orbit.yaw=.26;orbit.elevation=.64;orbit.targetDistance=76;zoom(0);focusGame();}
+function resetCamera(){panorama=null;trainCameraFollow=false;if(guidedWalk)guidedWalk.autoCamera=false;orbit.yaw=.26;orbit.elevation=.64;orbit.targetDistance=76;zoom(0);focusGame();}
 $('#zoom-in').addEventListener('click',()=>{zoom(-4);focusGame();});$('#zoom-out').addEventListener('click',()=>{zoom(4);focusGame();});
 canvas.addEventListener('wheel',event=>{event.preventDefault();zoom(Math.sign(event.deltaY)*2);},{passive:false});
 canvas.addEventListener('contextmenu',event=>event.preventDefault());
@@ -472,7 +549,7 @@ canvas.addEventListener('pointermove',event=>{
   trainCameraFollow=false;orbit.yaw-=dx*.007;orbit.elevation=THREE.MathUtils.clamp(orbit.elevation+dy*.005,.26,1.25);drag.x=event.clientX;drag.y=event.clientY;
 });
 function pointerEnd(event){
-  if(event.type==='pointerup'&&!suppressClick&&drag){
+  if(event.type==='pointerup'&&!riding()&&!panorama&&!suppressClick&&drag){
     const rect=canvas.getBoundingClientRect();ndc.set((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1);raycaster.setFromCamera(ndc,camera);
     const hits=raycaster.intersectObjects(players.filter(p=>p.number!==trainState.rider).map(p=>p.model.root),true);
     if(hits.length){let object=hits[0].object;while(object&&object.userData.playerNumber===undefined)object=object.parent;if(object)selectFriend(object.userData.playerNumber);}
@@ -486,7 +563,7 @@ $('#close-help').addEventListener('click',closeHelp);$('#lets-play').addEventLis
 help.addEventListener('click',event=>{if(event.target===help){const r=help.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)closeHelp();}});
 
 const townMap=mountTownMap($('#map-content'),ALL_PLACES,place=>{mapDialog.close();visit(place);});
-function openMap(){clearInput();closeMood();townMap.update(active);mapDialog.showModal();}
+function openMap(){if(riding())return;clearInput();closeMood();townMap.update(active);mapDialog.showModal();}
 $('#open-map').addEventListener('click',openMap);
 $('#close-map').addEventListener('click',()=>mapDialog.close());
 mapDialog.addEventListener('close',()=>{clearInput();focusGame();});
@@ -498,7 +575,7 @@ function kick(){
   updateActivity(findPlace(active));focusGame();
 }
 function playBall(){
-  if(trainState.rider!==null)return;
+  if(riding()||trainState.rider!==null)return;
   if(modalOpen()||active.jump>.3)return;
   if(!isWaterActivity(active,findPlace(active))){kick();return;}
   const pose=carrierPose(active);
@@ -522,20 +599,44 @@ $('#board-train').addEventListener('click',enterTrain);
 $('#leave-train').addEventListener('click',()=>exitTrain(true));
 $('#find-train').addEventListener('click',()=>visit(TRAIN_LANDMARK));
 $('#water-depth-trip').addEventListener('click',()=>visit(waterDepthAt(active)>10?BEACH_LANDMARK:UNDERWATER_LANDMARK));
-$('#view-sea').addEventListener('click',()=>{if(guidedWalk)guidedWalk.autoCamera=false;orbit.yaw=Math.PI;orbit.elevation=.35;orbit.targetDistance=currentPlace?.id==='summit'?210:95;zoom(0);focusGame();});
-$('#view-town').addEventListener('click',()=>{if(guidedWalk)guidedWalk.autoCamera=false;orbit.yaw=currentPlace?.id==='summit'?Math.PI:0;orbit.elevation=.44;orbit.targetDistance=currentPlace?.id==='summit'?140:100;zoom(0);focusGame();});
+$('#board-cable').addEventListener('click',enterCable);
+$('#return-to-station').addEventListener('click',()=>visit(onDeck(active,SKY_DECK)?SKY_LANDMARK:BASE_LANDMARK));
+function scenicView(sea){
+  if(guidedWalk)guidedWalk.autoCamera=false;
+  if(onDeck(active,SKY_DECK)){
+    // Look south from beside the gondola station, above the front guard rail.
+    panorama={x:SKY_DECK.x+29,y:SKY_DECK.height+3.4,z:TOP_STATION.z-.2};
+    orbit.yaw=Math.PI+(sea?.13:.18);orbit.elevation=sea?.71:.91;
+    updateActivity(currentPlace);
+  }else{
+    const north=currentPlace?.id!=='lookout';
+    orbit.yaw=north||sea?Math.PI:0;orbit.elevation=north?(sea?.45:.68):(sea?.35:.44);
+    orbit.targetDistance=north?(sea?165:100):(sea?95:100);
+    zoom(0);
+  }
+  focusGame();
+}
+$('#view-sea').addEventListener('click',()=>scenicView(true));
+$('#view-town').addEventListener('click',()=>scenicView(false));
+$('#back-to-deck').addEventListener('click',()=>{panorama=null;updateLocation();focusGame();});
 function followTrail(direction){
   if(guidedWalk){guidedWalk=null;updateActivity(findPlace(active));focusGame();return;}
   clearInput();
-  const nearest=nearestTrailPoint(active.x,active.z);
-  guidedWalk={direction,autoCamera:true,index:Math.max(0,Math.min(MOUNTAIN_TRAIL.length-1,nearest.index+(direction>0?1:0))),stalled:0};
-  orbit.targetDistance=58;orbit.elevation=.57;zoom(0);updateActivity(findPlace(active));focusGame();
+  guidedWalk=startMountainWalk(active,direction);
+  orbit.targetDistance=40;orbit.elevation=.72;zoom(0);updateActivity(findPlace(active));focusGame();
 }
 $('#follow-trail').addEventListener('click',()=>followTrail(1));
 $('#descend-trail').addEventListener('click',()=>followTrail(-1));
 function updateActivity(place){
-  const id=place?.id,isTrain=id==='train-park',aboard=trainState.rider===active.number,isFootball=id==='football',isLookout=id==='lookout'||id==='summit',isTrail=id==='mountain-trail'||id==='summit',isWater=isWaterActivity(active,place);
-  $('#activity').hidden=!isTrain&&!isWater&&!['park','football','hill','lookout','beach','water-play','mountains','town-square','pond','mountain-trail','summit'].includes(id)&&!BRIDGE_IDS.has(id);
+  const id=place?.id,isTrain=id==='train-park',aboard=trainState.rider===active.number,isFootball=id==='football',isLookout=['lookout','mid-deck','summit','sky-deck'].includes(id)&&!riding()&&!guidedWalk,isTrail=['mountain-trail','mid-deck','summit'].includes(id),isWater=isWaterActivity(active,place);
+  const isCable=id==='cable-base'||id==='sky-deck';
+  const atStation=!!boardingStation(active);
+  $('#cable-actions').hidden=!isCable||riding()||!!panorama;
+  $('#board-cable').hidden=!atStation;
+  $('#board-cable').innerHTML=(id==='sky-deck'?'Ride down':'Ride up')+' <kbd>F</kbd>';
+  $('#return-to-station').hidden=atStation;
+  $('#back-to-deck').hidden=!panorama;
+  $('#activity').hidden=!isTrain&&!isTrail&&!isCable&&!isWater&&!['park','football','hill','lookout','beach','water-play','mountains','town-square','pond','mountain-trail','summit'].includes(id)&&!BRIDGE_IDS.has(id);
   $('#train-actions').hidden=!isTrain;$('#board-train').hidden=aboard;$('#leave-train').hidden=!aboard;$('#find-train').hidden=aboard;
   $('#transform-shape').disabled=aboard||getCharacterArrangements(active.number).length<2;
   $('#crazy-shape').disabled=aboard||active.number<3;
@@ -545,9 +646,10 @@ function updateActivity(place){
   $('#water-depth-trip').hidden=!isWater||id==='beach';$('#water-depth-trip').textContent=waterDepthAt(active)>10?'Back to beach':'Explore seabed';
   $('#water-ball-action').innerHTML=`${waterBallState.heldBy===active.number?'Throw':'Pick up'} <kbd>F</kbd>`;
   $('#water-ball-action').setAttribute('aria-label',waterBallState.heldBy===active.number?'Throw beach ball':'Pick up beach ball');
-  $('#trail-actions').hidden=!isTrail;$('#trail-progress').hidden=!isTrail;
-  $('#trail-progress').value=isTrail?mountainProgress(active.x,active.z)*100:0;
-  $('#follow-trail').hidden=id==='summit'&&!guidedWalk;$('#follow-trail').textContent=guidedWalk?'Pause walk':'Follow trail';
+  $('#trail-actions').hidden=!isTrail;$('#trail-progress').hidden=!isTrail&&!riding();
+  $('#trail-progress').setAttribute('aria-label',riding()?'Cable car trip':'Progress to 300 m deck');
+  $('#trail-progress').value=riding()?100*cableState.elapsed/TRIP_SECONDS:isTrail?mountainProgress(active.x,active.z)*100:0;
+  $('#follow-trail').hidden=id==='summit'&&!guidedWalk;$('#follow-trail').textContent=guidedWalk?'Pause walk':id==='mid-deck'?'Continue to 300 m':'Follow trail';
   $('#descend-trail').hidden=!!guidedWalk||!isTrail||mountainProgress(active.x,active.z)<.02;
   let title='',detail='';
   if(isFootball){title=`Football · ${ballState.goals} ${ballState.goals===1?'goal':'goals'}`;detail=time<activityUntil?activityMessage:'Walk into the ball to dribble · F to kick in your walking direction';}
@@ -561,9 +663,26 @@ function updateActivity(place){
     title=id==='beach'?'Long Beach · Southern Sea':`${id==='seabed'?'Underwater garden':'Water play'} · ${below.toFixed(1)} blocks below surface`;
     detail=time<activityUntil?activityMessage:waterBallState.heldBy===active.number?'Face a direction with WASD, then F to throw. An underwater ball floats back up.':immersion.submerged?gardenTour?'Touring the garden loop. WASD, Z or X takes over.':'WASD to swim · Z up · X down. Release Z/X to hold your height. Tour the garden loop below.':id==='beach'?'Turtles swim ashore to bask. Enter the water to find fish, sea stars, and the beach ball.':'WASD to swim · Z up · X down. Your height stays steady when you release Z/X. F to play ball.';
   }
-  if(id==='mountains'){title='The northern mountains';detail='A paved path winds around one peak. Visit Mountain trail to begin the climb.';}
-  if(id==='mountain-trail'){title=`Summit Walk · ${Math.round(groundHeight(active.x,active.z))} / ${SUMMIT_DECK.height} m`;detail=time<trailNoticeUntil?'A friend is on the path. Use WASD to walk around them.':guidedWalk?'Enjoy the climb. WASD takes over whenever you like.':'Follow the paved bends with WASD, or take a guided walk to the top.';}
-  if(id==='summit'){title=`You made it! · ${SUMMIT_DECK.height} m summit deck`;detail='Your friend stays here when you switch away. Drag to look around; Walk down when you are ready.';}
+  if(id==='mountains'){title='The northern mountains';detail='Choose Mountain trail for the 105 m and 300 m decks, or Cable car for 1,000 m.';}
+  if(isTrail){
+    const altitude=Math.round(groundHeight(active.x,active.z));
+    title=id==='summit'?'Mountain lookout · 300 m':id==='mid-deck'?'Rest terrace · 105 m':`Mountain trail · ${altitude} m`;
+    const stop=guidedWalk&&MOUNTAIN_TRAIL[guidedWalk.end].y;
+    detail=time<trailNoticeUntil?'The trail is busy. Walk around your friend with WASD.':
+      guidedWalk?`Walking to ${stop===0?'the trailhead':stop+' m'} · Shift to speed up · WASD to steer`:
+      id==='summit'?'Enjoy the view. Walk down when you’re ready.':
+      id==='mid-deck'?'Rest here or take the next trail to 300 m.':'Walk with WASD or follow the path to 105 m and 300 m.';
+  }
+  if(isCable){
+    title=id==='sky-deck'?'Sky deck · 1,000 m':'Cable car · Valley station';
+    detail=panorama?'Drag to look around. Walk to return to your friend.':!atStation?'Explore on foot or go back to the station.':
+      id==='sky-deck'?'Explore the deck or press F to return to town.':'Press F to ride to the 1,000 m sky deck.';
+    if(riding()){
+      const altitude=Math.round(passengerPose(cableState).y-.4);
+      title=`Cable car · ${altitude} m · ${cableState.ascending?'Up to 1,000 m':'Down to town'}`;
+      detail='Step off automatically at the station · Hold Space for 2× speed';
+    }
+  }
   if(id==='town-square'){title="Cube Square · Rubik’s cube statue";detail='A colorful cube balances on one corner, spinning at 50° per second.';}
   if(id==='pond'){title='The big duck pond';detail='Follow the shore and say hello to the ducks.';}
 
@@ -582,15 +701,22 @@ function updateCamera(dt){
   if(currentPlace?.id==='park'&&orbit.targetDistance>=80){desired.y+=11;desired.z-=15;}
   if(BRIDGE_IDS.has(currentPlace?.id)&&orbit.targetDistance>=80){desired.x+=14;desired.y+=2;}
   if(currentPlace?.id==='beach'&&orbit.targetDistance>=80){desired.z+=15;desired.y+=3;}
+  if(currentPlace?.id==='cable-base'&&!riding()&&orbit.targetDistance>=40){desired.y+=4;desired.z-=4;}
+  if(currentPlace?.id==='sky-deck'&&!riding()&&orbit.targetDistance>=50)desired.y+=6;
   if(currentPlace?.id==='mountains'&&orbit.targetDistance>=80){desired.z-=10;desired.y+=18;}
   if(currentPlace?.id==='mountain-trail'&&orbit.targetDistance>=90){desired.y+=20;desired.z-=13;}
-  if(guidedWalk?.autoCamera)orbit.yaw=angleLerp(orbit.yaw,Math.atan2(active.x-SUMMIT.x,active.z-SUMMIT.z),1-Math.exp(-dt*2));
-
-  target.lerp(desired,1-Math.exp(-dt*5));
+  if(guidedWalk?.autoCamera){
+    const ahead=MOUNTAIN_TRAIL[THREE.MathUtils.clamp(guidedWalk.index+guidedWalk.direction*9,0,MOUNTAIN_TRAIL.length-1)];
+    orbit.yaw=angleLerp(orbit.yaw,Math.atan2(active.x-ahead.x,active.z-ahead.z),1-Math.exp(-dt*2.5));
+  }
+  if(riding()){
+    const pose=passengerPose(cableState);
+    target.set(pose.x,pose.y+3.6,pose.z);
+  }else target.lerp(desired,1-Math.exp(-dt*5));
   orbit.distance=THREE.MathUtils.lerp(orbit.distance,orbit.targetDistance,1-Math.exp(-dt*7));
   // Keep the character in the open space above the card tray, also on portrait screens.
-  const distance=orbit.distance*(innerWidth<700?1.23:1);
-  const focusPoints=trainState.rider===active.number?[{x:active.x,y:2,z:active.z}]:characterVisibilityPoints({
+  const distance=orbit.distance*(innerWidth<700&&!riding()?1.23:1);
+  const focusPoints=riding()?[target]:trainState.rider===active.number?[{x:active.x,y:2,z:active.z}]:characterVisibilityPoints({
     x:active.x,y:bodyHeight(active),z:active.z,yaw:active.yaw,width:active.width,
     depth:active.definition.depth||1,cells:active.cells,face:active.model.root.userData.faceCenter,
   });
@@ -600,17 +726,43 @@ function updateCamera(dt){
   const position=orbitCameraPosition(target,orbit.yaw,effectiveElevation,distance);
   camera.position.set(position.x,position.y,position.z);
   camera.userData.effectiveElevation=effectiveElevation;
-  if(camera.position.z<68&&camera.position.z>=-65)camera.position.y=Math.max(camera.position.y,mountainHeight(camera.position.x,camera.position.z)+5);
-  camera.lookAt(target);camera.updateMatrixWorld();
+  if(panorama){
+    camera.position.copy(panorama);
+    const out=orbitCameraPosition(panorama,orbit.yaw,effectiveElevation,-10);
+    camera.lookAt(out.x,out.y,out.z);
+  }else{
+    // Keep the entire line of sight clear when a switchback or another
+    // ridge lies between the orbit camera and the walker.
+    if(Math.min(target.z,position.z)<68){
+      let minimum=position.y;
+      const samples=Math.ceil(distance/3);
+      for(let i=1;i<=samples;i++){
+        const t=i/samples;
+        const x=target.x+(position.x-target.x)*t,z=target.z+(position.z-target.z)*t;
+        if(z>=68)continue;
+        const terrain=mountainHeight(x,z);
+        minimum=Math.max(minimum,target.y+(terrain+.6-target.y)/t);
+      }
+      camera.position.y=minimum;
+    }
+    camera.lookAt(target);
+  }
+  camera.updateMatrixWorld();
+  const near=camera.position.y>400?2:.3;
+  if(camera.near!==near){camera.near=near;camera.updateProjectionMatrix();}
   const waterBlend=cameraWaterBlend(camera.position);
-  scene.background.copy(skyColor).lerp(underwaterColor,waterBlend);scene.fog.color.copy(scene.background);
-  scene.fog.near=THREE.MathUtils.lerp(260,28,waterBlend);scene.fog.far=THREE.MathUtils.lerp(800,170,waterBlend);
+  const skyBlend=THREE.MathUtils.smoothstep(camera.position.y,65,970);
+  landscape.setAerialView(skyBlend);
+  scene.background.copy(skyColor).lerp(alpineSky,skyBlend).lerp(underwaterColor,waterBlend);
+  scene.fog.color.copy(scene.background);
+  scene.fog.near=THREE.MathUtils.lerp(260+skyBlend*865,28,waterBlend);
+  scene.fog.far=THREE.MathUtils.lerp(800+skyBlend*1660,170,waterBlend);
   canvas.dataset.underwater=String(waterBlend>.5);
 }
 function updateBubbles(){
   const pickerTop=$('.friends-panel').getBoundingClientRect().top;
   for(const bubble of bubbles){
-    const visible=time<bubble.until;
+    const visible=!panorama&&!riding()&&time<bubble.until;
     if(visible){projection.set(bubble.player.x,trainState.rider===bubble.player.number?8:bubble.player.model.root.position.y+bubble.player.height+1.7,bubble.player.z).project(camera);
       const x=(projection.x*.5+.5)*innerWidth,y=(-projection.y*.5+.5)*innerHeight;
       const inView=projection.z<1&&projection.z>-1&&x>90&&x<innerWidth-90&&y>120&&y<pickerTop-12;
@@ -641,11 +793,11 @@ function updateBubbles(){
 }
 
 function updatePets(dt){
-  const poses=players.filter(player=>player.number!==trainState.rider&&player.model.root.visible)
+  const poses=players.filter(player=>player.number!==trainState.rider&&player.number!==cableState.rider&&player.model.root.visible)
     .map(player=>({number:player.number,x:player.x,y:bodyHeight(player),z:player.z,height:player.height,radius:player.radius}));
   townPets.update(dt,time,[...poses,...numberblobs.animalPoses()]);
   numberblobs.update(dt,time,[...poses,...townPets.animalPoses()]);
-  if(trainState.rider===active.number||voiceUtterance||time<blobBubble.until)return;
+  if(riding()||trainState.rider===active.number||voiceUtterance||time<blobBubble.until)return;
   const greeting=townPets.greet(poses.find(player=>player.number===active.number),time);
   if(!greeting)return;
   petGreetingCount++;lastPetGreeting={...greeting,time};
@@ -662,13 +814,12 @@ function animate(timestamp){
     const horizontal=Number(isDown('d','arrowright','right'))-Number(isDown('a','arrowleft','left'));
     const vertical=Number(isDown('s','arrowdown','down'))-Number(isDown('w','arrowup','up'));
     const swimmingInput=Number(isDown('z'))-Number(isDown('x'));
-    if(horizontal||vertical||swimmingInput){guidedWalk=null;gardenTour=null;}
+    if(horizontal||vertical||swimmingInput){panorama=null;guidedWalk=null;gardenTour=null;}
     let velocity=movementVector(horizontal,vertical,orbit.yaw,keys.has('shift')?9:6);
     if(guidedWalk){
-      let waypoint=MOUNTAIN_TRAIL[guidedWalk.index];
-      while(waypoint&&Math.hypot(waypoint.x-active.x,waypoint.z-active.z)<.18){guidedWalk.index+=guidedWalk.direction;waypoint=MOUNTAIN_TRAIL[guidedWalk.index];}
-      if(!waypoint){guidedWalk=null;setEmotion(active,'excited',12);remark(active);updateLocation();}
-      else{const dx=waypoint.x-active.x,dz=waypoint.z-active.z,distance=Math.hypot(dx,dz),speed=Math.min(9,distance/Math.max(dt,.001));velocity={x:dx/distance*speed,z:dz/distance*speed};}
+      const walking=walkVelocity(guidedWalk,active,dt,keys.has('shift'));
+      if(walking)velocity=walking;
+      else{guidedWalk=null;setEmotion(active,'excited',12);remark(active);updateLocation();}
     }
     if(gardenTour){
       let waypoint=gardenTour.points[gardenTour.index];
@@ -677,10 +828,11 @@ function animate(timestamp){
       else{const dx=waypoint.x-active.x,dz=waypoint.z-active.z,d=Math.hypot(dx,dz),speed=Math.min(4,d/Math.max(dt,.001));velocity={x:dx/d*speed,z:dz/d*speed};}
     }
     const beforeY=bodyHeight(active);
-    const travelled=trainState.rider!==null?0:moveWithCollisions(active,velocity.x*dt,velocity.z*dt,walkingObstacles(active),WORLD);
+    const travelled=riding()||trainState.rider!==null?0:moveWithCollisions(active,velocity.x*dt,velocity.z*dt,walkingObstacles(active),WORLD);
     if(guidedWalk){guidedWalk.stalled=travelled<.001?guidedWalk.stalled+dt:0;if(guidedWalk.stalled>1.5){guidedWalk=null;trailNoticeUntil=time+6;updateLocation();}}
     if(gardenTour){gardenTour.stalled=travelled<.001?gardenTour.stalled+dt:0;if(gardenTour.stalled>2){gardenTour=null;activityMessage='The path is busy. Use WASD to go around your friend.';activityUntil=time+5;}}
-    if(trainState.rider!==null){stepTrain(trainState,dt,isDown(' '));const pose=trainPose(trainState);active.x=pose.x;active.z=pose.z;active.yaw=pose.yaw;}
+    if(riding())updateCable(dt);
+    else if(trainState.rider!==null){stepTrain(trainState,dt,isDown(' '));const pose=trainPose(trainState);active.x=pose.x;active.z=pose.z;active.yaw=pose.yaw;}
     else{if(gardenTour)active.swimY=groundHeight(active.x,active.z);stepSwimming(active,dt,swimmingInput,beforeY);}
     active.moving=travelled>.001;
     if(active.moving)active.yaw=angleLerp(active.yaw,Math.atan2(velocity.x,velocity.z),1-Math.exp(-dt*13));
@@ -689,7 +841,8 @@ function animate(timestamp){
       if(player!==active)stepSwimming(player,0);
       if(!isInSea(player)&&(player.jump>0||player.jumpVelocity>0)){player.jumpVelocity-=18*dt;player.jump=Math.max(0,player.jump+player.jumpVelocity*dt);if(!player.jump)player.jumpVelocity=0;}
       player.model.root.visible=player.number!==trainState.rider;
-      player.model.root.position.set(player.x,bodyHeight(player),player.z);player.model.root.rotation.y=player.yaw;
+      const feetY=player.number===cableState.rider?passengerPose(cableState).y+.83:bodyHeight(player);
+      player.model.root.position.set(player.x,feetY,player.z);player.model.root.rotation.y=player.yaw;
       player.model.update(dt,{time:reducedMotion?0:time,moving:player.moving,emotion:player.emotion});
       if(player.moodUntil<time){setEmotion(player,['happy','happy','curious','excited','surprised','sleepy'][Math.floor(Math.random()*6)],18+Math.random()*19);}
     }
@@ -711,17 +864,20 @@ function animate(timestamp){
 
   }else active.moving=false;
   updateCamera(dt);
-  const radiusX=Math.max(.9,active.width*.57),radiusZ=Math.max(.85,(active.depth||1)*.65);
+  // An oversized selection ring must never spill over the edge of a cliff.
+  const limit=isOnMountainRoute(active.x,active.z)?active.radius/1.02:Infinity;
+  const radiusX=Math.min(limit,Math.max(.9,active.width*.57)),radiusZ=Math.min(limit,Math.max(.85,(active.depth||1)*.65));
   conformGroundMarker(selectedRing,{x:active.x,z:active.z,yaw:active.yaw,scaleX:radiusX,scaleZ:radiusZ,offset:.16},groundHeight);
   conformGroundMarker(selectionShadow,{x:active.x,z:active.z,yaw:active.yaw,scaleX:radiusX*.9,scaleZ:radiusZ*.85,offset:.13},groundHeight);
-  selectedRing.visible=selectionShadow.visible=trainState.rider===null;
-  sunlight.target.position.set(active.x,groundHeight(active.x,active.z),active.z);sunlight.position.set(active.x-24,groundHeight(active.x,active.z)+63,active.z-2);
+  selectedRing.visible=selectionShadow.visible=trainState.rider===null&&!riding()&&!panorama;
+  const lightHeight=riding()?passengerPose(cableState).y:groundHeight(active.x,active.z);
+  sunlight.target.position.set(active.x,lightHeight,active.z);sunlight.position.set(active.x-24,lightHeight+63,active.z-2);
   updateBubbles();renderer.render(scene,camera);
   frameCount++;
   if(timestamp-statsAt>500){
     fps=Math.round(frameCount*1000/(timestamp-statsAt));frameCount=0;statsAt=timestamp;updateLocation();if(active.number===21)updateBackpackButton();
     canvas.dataset.selected=String(active.number);canvas.dataset.ready='true';
-    if(debug){$('#diagnostics').hidden=false;$('#diagnostics').textContent=JSON.stringify({renderer:'WebGL 2 · Three.js r180',fps,drawCalls:renderer.info.render.calls,geometries:renderer.info.memory.geometries,triangles:renderer.info.render.triangles,world:{...townCounts,roadFlowers:town.root.userData.roadFlowers,cabins:park.cabinCount,bridges:BRIDGES.length,riverFrom:RIVER.startZ,riverTo:RIVER.endZ,seaStart:COAST.seaStart,width:WORLD.width,depth:WORLD.depth,minX:WORLD.minX,minZ:WORLD.minZ},ball:{x:+ballState.x.toFixed(2),z:+ballState.z.toFixed(2),speed:+Math.hypot(ballState.vx,ballState.vz).toFixed(2),goals:ballState.goals,kicks:kickCount},waterBall:{x:+waterBallState.x.toFixed(2),y:+waterBallState.y.toFixed(2),z:+waterBallState.z.toFixed(2),vx:+waterBallState.vx.toFixed(2),vz:+waterBallState.vz.toFixed(2),mode:waterBallState.mode,heldBy:waterBallState.heldBy,throws:throwCount},pets:{counts:townPets.counts,greetings:petGreetingCount,lastGreeting:lastPetGreeting,audio:{...petAudio.state,muted},animals:townPets.diagnosticSnapshot()},numberblobs:{count:numberblobs.blobs.length,greetings:blobGreetingCount,lastGreeting:lastBlobGreeting,residents:numberblobs.diagnosticSnapshot()},seaLife:{counts:seaLife.counts},garden:{counts:underwaterGarden.counts,touring:!!gardenTour,waypoint:gardenTour?.index},train:{...trainState,pose:trainPose(trainState),hidden:!active.model.root.visible},trail:guidedWalk?{direction:guidedWalk.direction,index:guidedWalk.index}:null,characters:players.length,hopCount:hopCount,unitCubes:CHARACTERS.reduce((sum,p)=>sum+p.cells.length,0),selected:{number:active.number,x:+active.x.toFixed(2),z:+active.z.toFixed(2),width:active.width,height:active.height,depth:active.depth,form:active.formId,shapeKind:active.definition.shapeKind||'original',shapeLabel:active.definition.label||'Original shape',cubes:active.cells.length,mood:active.emotion,jump:+active.jump.toFixed(2),altitude:+bodyHeight(active).toFixed(3),floor:+groundHeight(active.x,active.z).toFixed(2),swimY:active.swimY,staying:shouldStayAtScenicSpot(active),water:immersionFor(active,active.model.root.userData.visualHeight)},speech:{text:active.lastText,kind:active.lastRemarkKind,spoken:bubbles[0].element.dataset.spoken||'',speaker:active.number,nearbyNumber:active.lastNearbyNumber??null,mathMode:lastMathMode,nextAutomaticAt:nextAutoSpeech,numberEncounters:numberEncounters.state(),voices:!muted,voice:voiceState},roaming:players.filter(p=>p!==active).map(p=>({number:p.number,x:+p.x.toFixed(2),z:+p.z.toFixed(2),moving:p.moving,...roaming.stateFor(p)})),camera:{underwater:cameraWaterBlend(camera.position)>.5,y:+camera.position.y.toFixed(2),yaw:+orbit.yaw.toFixed(2),elevation:+orbit.elevation.toFixed(2),distance:+orbit.distance.toFixed(1)},place:currentPlace?.id,errors},null,2);}
+    if(debug){$('#diagnostics').hidden=false;$('#diagnostics').textContent=JSON.stringify({renderer:'WebGL 2 · Three.js r180',fps,drawCalls:renderer.info.render.calls,geometries:renderer.info.memory.geometries,triangles:renderer.info.render.triangles,world:{...townCounts,roadFlowers:town.root.userData.roadFlowers,cabins:park.cabinCount,bridges:BRIDGES.length,riverFrom:RIVER.startZ,riverTo:RIVER.endZ,seaStart:COAST.seaStart,width:WORLD.width,depth:WORLD.depth,minX:WORLD.minX,minZ:WORLD.minZ},ball:{x:+ballState.x.toFixed(2),z:+ballState.z.toFixed(2),speed:+Math.hypot(ballState.vx,ballState.vz).toFixed(2),goals:ballState.goals,kicks:kickCount},waterBall:{x:+waterBallState.x.toFixed(2),y:+waterBallState.y.toFixed(2),z:+waterBallState.z.toFixed(2),vx:+waterBallState.vx.toFixed(2),vz:+waterBallState.vz.toFixed(2),mode:waterBallState.mode,heldBy:waterBallState.heldBy,throws:throwCount},pets:{counts:townPets.counts,greetings:petGreetingCount,lastGreeting:lastPetGreeting,audio:{...petAudio.state,muted},animals:townPets.diagnosticSnapshot()},numberblobs:{count:numberblobs.blobs.length,greetings:blobGreetingCount,lastGreeting:lastBlobGreeting,residents:numberblobs.diagnosticSnapshot()},seaLife:{counts:seaLife.counts},garden:{counts:underwaterGarden.counts,touring:!!gardenTour,waypoint:gardenTour?.index},cable:{...cableState,pose:passengerPose(cableState),hidden:!active.model.root.visible},train:{...trainState,pose:trainPose(trainState),hidden:!active.model.root.visible},trail:guidedWalk?{direction:guidedWalk.direction,index:guidedWalk.index}:null,characters:players.length,hopCount:hopCount,unitCubes:CHARACTERS.reduce((sum,p)=>sum+p.cells.length,0),selected:{number:active.number,x:+active.x.toFixed(2),z:+active.z.toFixed(2),width:active.width,height:active.height,depth:active.depth,form:active.formId,shapeKind:active.definition.shapeKind||'original',shapeLabel:active.definition.label||'Original shape',cubes:active.cells.length,mood:active.emotion,jump:+active.jump.toFixed(2),altitude:+(riding()?passengerPose(cableState).y-.4:bodyHeight(active)).toFixed(3),floor:+groundHeight(active.x,active.z).toFixed(2),swimY:active.swimY,staying:shouldStayAtScenicSpot(active),water:immersionFor(active,active.model.root.userData.visualHeight)},speech:{text:active.lastText,kind:active.lastRemarkKind,spoken:bubbles[0].element.dataset.spoken||'',speaker:active.number,nearbyNumber:active.lastNearbyNumber??null,mathMode:lastMathMode,nextAutomaticAt:nextAutoSpeech,numberEncounters:numberEncounters.state(),voices:!muted,voice:voiceState},roaming:players.filter(p=>p!==active).map(p=>({number:p.number,x:+p.x.toFixed(2),z:+p.z.toFixed(2),moving:p.moving,...roaming.stateFor(p)})),camera:{underwater:cameraWaterBlend(camera.position)>.5,y:+camera.position.y.toFixed(2),yaw:+orbit.yaw.toFixed(2),elevation:+orbit.elevation.toFixed(2),distance:+orbit.distance.toFixed(1)},place:currentPlace?.id,errors},null,2);}
   }
 }
 updateCamera(1);renderer.render(scene,camera);$('#loading').hidden=true;

@@ -129,7 +129,7 @@ test('new friends retain dice, rainbow, helping, square, and counting personalit
   }
 });
 
-test('Eleven through Sixty retain their own personality in every emotion', () => {
+test('Eleven through Seventy retain their own personality in every emotion', () => {
   const patterns = {
     11: /eleven|football|ball|team|goal/i,
     12: /twelve|rectangle/i,
@@ -181,6 +181,16 @@ test('Eleven through Sixty retain their own personality in every emotion', () =>
     58: /fifty-eight|spectacles|tilted hat/i,
     59: /fifty-nine|magnet/i,
     60: /sixty|six tens/i,
+    61: /sixty-one|red|diamond/i,
+    62: /sixty-two|calendar/i,
+    63: /sixty-three|rainbow|hat/i,
+    64: /sixty-four|square|cube/i,
+    65: /sixty-five|steps|hat/i,
+    66: /sixty-six|superhero|mask/i,
+    67: /sixty-seven|cowboy|rainbow/i,
+    68: /sixty-eight|pink|stitch/i,
+    69: /sixty-nine|bow ties?|silver/i,
+    70: /seventy|rainbow/i,
   };
   for (const [number, pattern] of Object.entries(patterns)) {
     const personalLines = new Set();
@@ -285,11 +295,11 @@ function checkMathFact(text, number, definition = CHARACTERS.find(item => item.n
     assert.equal(+match[1], number);
     assert.equal(number % 2, 1);
     assert.equal(+match[2] * 2 + 1, number);
-  } else if ((match = text.match(/^I (am a|can arrange into a) (\d+) by (\d+) (square|rectangle)!$/))) {
+  } else if ((match = text.match(/^I (am|can arrange into) an? (\d+) by (\d+) (square|rectangle)!$/))) {
     const width = +match[2], height = +match[3];
     assert.equal(width * height, number, text);
     assert.equal(match[4], width === height ? 'square' : 'rectangle');
-    if (match[1] === 'am a') {
+    if (match[1] === 'am') {
       assert.equal(definition.width, width);
       assert.equal(definition.height, height);
       assert.ok(definition.cells.every(cell => (cell.z ?? 0) === (definition.cells[0].z ?? 0)), 'a flat rectangle cannot hide extra depth');
@@ -300,7 +310,7 @@ function checkMathFact(text, number, definition = CHARACTERS.find(item => item.n
   } else if ((match = text.match(/^(\d+) × (\d+) × (\d+) = (\d+)\.$/))) {
     assert.equal(+match[1] * +match[2] * +match[3], +match[4], text);
     assert.equal(+match[4], number);
-  } else if ((match = text.match(/^I am a (\d+) by (\d+) by (\d+) (cube|cuboid)!$/))) {
+  } else if ((match = text.match(/^I am an? (\d+) by (\d+) by (\d+) (cube|cuboid)!$/))) {
     const width = +match[1], height = +match[2], depth = +match[3];
     assert.ok(width > 1 && height > 1 && depth > 1);
     assert.equal(match[4], width === height && height === depth ? 'cube' : 'cuboid');
@@ -340,10 +350,25 @@ function checkMathFact(text, number, definition = CHARACTERS.find(item => item.n
     assert.equal(width * height - holes.length, number);
     assert.ok(holes.every(({ x, y }) => x > 0 && x < width - 1 && y > 0 && y < height - 1));
     for (const { x, y } of holes) assert.ok([[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].every(([a, b]) => occupied(a, b)), 'holes must be separate empty cells');
+  } else if ((match = text.match(/^My diamond has (\d+) rows and (\d+) blocks across the middle\.$/))) {
+    const size = +match[1];
+    assert.equal(size, +match[2]);
+    assert.equal(definition.height, size);
+    assert.equal(definition.width, size);
+    for (let y = 0; y < size; y++) {
+      const indent = Math.abs(y - (size - 1) / 2);
+      const row = definition.cells.filter(cell => cell.y === y).map(cell => cell.x).sort((a, b) => a - b);
+      assert.deepEqual(row, Array.from({ length: size - 2 * indent }, (_, i) => indent + i));
+    }
+  } else if ((match = text.match(/^I have (\d+) rows\. My bottom row has (\d+) blocks?\.$/))) {
+    assert.equal(new Set(definition.cells.map(cell => cell.y)).size, +match[1]);
+    assert.equal(definition.cells.filter(cell => cell.y === 0).length, +match[2]);
+  } else if ((match = text.match(/^I have (\d+) layers from front to back\.$/))) {
+    assert.equal(new Set(definition.cells.map(cell => cell.z ?? 0)).size, +match[1]);
   } else if ((match = text.match(/^My (\d+) steps have ([\d +]+) = (\d+) blocks\.$/))) {
-    const steps = match[2].split(' + ').map(Number);
+    const steps = match[2].split('+').map(Number);
     assert.equal(steps.length, +match[1]);
-    assert.deepEqual(steps, Array.from({ length: steps.length }, (_, i) => i + 1));
+    assert.deepEqual(steps, Array.from({ length: steps.length }, (_, i) => i + steps[0]));
     assert.equal(steps.reduce((sum, value) => sum + value, 0), number);
     assert.equal(+match[3], number);
     assert.deepEqual(steps, Array.from({ length: definition.width }, (_, x) => definition.cells.filter(cell => cell.x === x).length));
@@ -354,7 +379,7 @@ function checkMathFact(text, number, definition = CHARACTERS.find(item => item.n
   }
 }
 
-test('all facts for Zero through Sixty are short, unique, and mathematically true', () => {
+test('all facts for Zero through Seventy are short, unique, and mathematically true', () => {
   assert.deepEqual(CHARACTERS.map(character => character.number), Array.from({ length: CHARACTERS.length }, (_, number) => number));
   for (const { number } of CHARACTERS) {
     const facts = getMathFacts(number);
@@ -389,9 +414,9 @@ test('Zero teaches identities and valid division without claiming a block shape'
 });
 
 test('every friend teaches operations, parity, factors, and accurate number categories', () => {
-  const primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59];
-  const squares = [0, 1, 4, 9, 16, 25, 36, 49];
-  const cubes = [0, 1, 8, 27];
+  const primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67];
+  const squares = [0, 1, 4, 9, 16, 25, 36, 49, 64];
+  const cubes = [0, 1, 8, 27, 64];
   for (const { number } of CHARACTERS) {
     const facts = getMathFacts(number);
     assert.ok(facts.some(text => /^\d+ \+ \d+ = /.test(text)));
@@ -416,7 +441,7 @@ test('shape statements distinguish current bodies from possible rearrangements',
   assert.ok(getMathFacts(16).includes('12 + 4 = 16.'));
   for (const definition of CHARACTERS) {
     if (definition.width * definition.height !== definition.number) {
-      assert.ok(getMathFacts(definition.number).every(text => !/^I am a \d+ by \d+ (square|rectangle)!$/.test(text)), `${definition.name} has an incomplete or nonflat bounding rectangle`);
+      assert.ok(getMathFacts(definition.number).every(text => !/^I am an? \d+ by \d+ (square|rectangle)!$/.test(text)), `${definition.name} has an incomplete or nonflat bounding rectangle`);
     }
   }
 });
@@ -430,9 +455,9 @@ test('Twenty-One through Twenty-Five describe their twenty-plus parts and actual
   assert.ok(getMathFacts(21).includes('I am a 3 by 7 rectangle!'));
   assert.ok(getMathFacts(22).includes('2 × 11 = 22.'));
   assert.ok(getMathFacts(22).includes('I can arrange into a 2 by 11 rectangle!'));
-  assert.ok(getMathFacts(22).every(text => !text.startsWith('I am a ')), 'two extra top cubes do not fill the bounding box');
+  assert.ok(getMathFacts(22).every(text => !text.startsWith('I am ')), 'two extra top cubes do not fill the bounding box');
   assert.ok(getMathFacts(23).includes('23 is prime: its only factors are 1 and 23.'));
-  assert.ok(getMathFacts(23).every(text => !text.startsWith('I am a ')), 'three side cubes do not fill the bounding box');
+  assert.ok(getMathFacts(23).every(text => !text.startsWith('I am ')), 'three side cubes do not fill the bounding box');
   assert.ok(getMathFacts(24).includes('I am a 3 by 8 rectangle!'));
   assert.ok(getMathFacts(24).includes('3 × 8 = 24.'));
   assert.ok(getMathFacts(24).includes('4 × 6 = 24.'));
@@ -452,7 +477,7 @@ test('Twenty-Six through Thirty describe their numbers, cube, and five-hole fram
   assert.ok(!getMathFacts(27).includes('I am a 3 by 3 square!'));
   assert.ok(getMathFacts(28).includes('My 3 by 11 frame has 5 holes.'));
   assert.ok(getMathFacts(28).includes('33 - 5 = 28.'));
-  assert.ok(getMathFacts(28).every(text => !text.startsWith('I am a ')));
+  assert.ok(getMathFacts(28).every(text => !text.startsWith('I am ')));
   assert.ok(getMathFacts(29).includes('29 is prime: its only factors are 1 and 29.'));
   assert.ok(getMathFacts(30).includes('I am a 3 by 10 rectangle!'));
   assert.ok(getMathFacts(30).includes('3 × 10 = 30.'));
@@ -483,11 +508,11 @@ test('Forty-One through Fifty describe their frames, staircase, rectangles and s
     assert.ok(getMathFacts(number).includes(`${number * 2} divided by 2 is ${number}.`));
   }
   assert.ok(getMathFacts(41).includes('41 is prime: its only factors are 1 and 41.'));
-  assert.ok(getMathFacts(43).every(text => !text.startsWith('I am a ')), 'Forty-Three has an open frame, not a complete ten-by-eight rectangle');
+  assert.ok(getMathFacts(43).every(text => !text.startsWith('I am ')), 'Forty-Three has an open frame, not a complete ten-by-eight rectangle');
   assert.ok(getMathFacts(43).includes('My 43 blocks form one connected shape.'));
   assert.ok(getMathFacts(45).includes('My 9 steps have 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 = 45 blocks.'));
-  assert.ok(getMathFacts(47).every(text => !text.startsWith('I am a ')), 'the rainbow tower leaves space beside its upper blocks');
-  assert.ok(getMathFacts(48).includes('I am a 8 by 6 rectangle!'));
+  assert.ok(getMathFacts(47).every(text => !text.startsWith('I am ')), 'the rainbow tower leaves space beside its upper blocks');
+  assert.ok(getMathFacts(48).includes('I am an 8 by 6 rectangle!'));
   assert.ok(getMathFacts(49).includes('I am a 7 by 7 square!'));
   assert.ok(getMathFacts(49).includes('49 is a square number: 7 × 7 = 49.'));
   assert.ok(getMathFacts(50).includes('I am a 5 by 10 rectangle!'));
@@ -508,10 +533,44 @@ test('Fifty-One through Sixty describe their real shapes, primes and five-tens s
   }
   for (const number of [53, 55, 56, 58, 59]) {
     assert.ok(getMathFacts(number).includes(`My ${number} blocks form one connected shape.`));
-    assert.ok(getMathFacts(number).every(text => !text.startsWith('I am a ')));
+    assert.ok(getMathFacts(number).every(text => !text.startsWith('I am ')));
   }
   assert.ok(getMathFacts(55).includes('My 10 steps have 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 = 55 blocks.'));
   assert.ok(getMathFacts(60).includes('60 is 6 tens and 0 ones.'));
+});
+
+test('Sixty-One through Seventy teach the shape on screen and count their tens', () => {
+  const descriptions = [
+    'My diamond has 11 rows and 11 blocks across the middle.',
+    'I have 11 rows. My bottom row has 6 blocks.',
+    'I am a 7 by 9 rectangle!',
+    'I am an 8 by 8 square!',
+    'My 5 steps have 11 + 12 + 13 + 14 + 15 = 65 blocks.',
+    'I am a 6 by 11 rectangle!',
+    'I have 10 rows. My bottom row has 7 blocks.',
+    'I am a 4 by 17 rectangle!',
+    'I am a 3 by 23 rectangle!',
+    'I am a 7 by 10 rectangle!',
+  ];
+  for (const [offset, text] of descriptions.entries()) {
+    const number = 61 + offset;
+    assert.ok(getMathFacts(number).includes(`60 + ${number - 60} = ${number}.`));
+    const context = { math: true, shape: true, emotion: 'excited' };
+    assert.deepEqual(chooseRemark(number, context), { text, kind: 'math', emotion: 'excited' });
+    for (const arrangement of getCharacterArrangements(number)) {
+      const remark = chooseRemark(number, { ...context, arrangement });
+      assert.ok(getMathFacts(number, arrangement).includes(remark.text));
+      checkMathFact(remark.text, number, arrangement);
+      assert.notEqual(chooseRemark(number, { ...context, arrangement, lastText: remark.text }).text, remark.text);
+    }
+  }
+  const cube = getCharacterArrangements(64).find(form => form.depth === 4 && form.width === 4 && form.height === 4);
+  assert.ok(cube);
+  assert.equal(chooseRemark(64, { math: true, shape: true, arrangement: cube }).text, 'I am a 4 by 4 by 4 cube!');
+  assert.ok(getMathFacts(64, cube).includes('4 × 4 × 4 = 64.'));
+  assert.ok(getMathFacts(64).includes('64 is a square number: 8 × 8 = 64.'));
+  assert.ok(getMathFacts(64).includes('64 is a cube number: 4 × 4 × 4 = 64.'));
+  assert.ok(getMathFacts(70).includes('70 is 7 tens and 0 ones.'));
 });
 
 test('every nonnegative addition split and varied exact operations are selectable', () => {
@@ -532,6 +591,18 @@ test('every nonnegative addition split and varied exact operations are selectabl
   assert.ok(getMathFacts(30).includes('19 + 11 = 30.'));
 });
 
+test('mutable cubes get fresh measurements, even inside a frozen shape wrapper', () => {
+  const cells = Object.freeze(CHARACTERS.find(friend => friend.number === 64).cells.map(cell => ({ ...cell })));
+  const arrangement = Object.freeze({ number: 64, cells });
+  assert.ok(getMathFacts(64, arrangement).includes('I am an 8 by 8 square!'));
+  for (let i = 0; i < cells.length; i++) {
+    Object.assign(cells[i], { x: i % 4, y: Math.floor(i / 4) % 4, z: Math.floor(i / 16) });
+  }
+  const facts = getMathFacts(64, arrangement);
+  assert.ok(!facts.includes('I am an 8 by 8 square!'));
+  assert.ok(facts.includes('I am a 4 by 4 by 4 cube!'));
+});
+
 test('every real arrangement teaches its current orientation without stale original-shape claims', () => {
   let formsChecked = 0;
   for (const character of CHARACTERS) {
@@ -546,11 +617,11 @@ test('every real arrangement teaches its current orientation without stale origi
         assert.deepEqual(facts, getMathFacts(character.number), 'the default API must keep original-shape compatibility');
       } else if (arrangement.depth === 1 && arrangement.width * arrangement.height === character.number) {
         const { width, height } = arrangement;
-        assert.deepEqual(facts.filter(text => text.startsWith('I am a ')), [`I am a ${width} by ${height} ${width === height ? 'square' : 'rectangle'}!`]);
+        assert.deepEqual(facts.filter(text => text.startsWith('I am ')), [`I am ${[8,11,18].includes(width) ? 'an' : 'a'} ${width} by ${height} ${width === height ? 'square' : 'rectangle'}!`]);
         assert.ok(facts.every(text => !text.startsWith('My ')), 'a rectangle must not describe original steps or holes');
         assert.ok(facts.every(text => !/^I am .* cube!$/.test(text)), 'a flattened 27 must not call its current body a cube');
       } else {
-        assert.ok(facts.every(text => !/^I am a \d+ by \d+ (square|rectangle)!$/.test(text)), 'irregular or deep shapes must not claim their bounding rectangle is full');
+        assert.ok(facts.every(text => !/^I am an? \d+ by \d+ (square|rectangle)!$/.test(text)), 'irregular or deep shapes must not claim their bounding rectangle is full');
         if (isConnected(arrangement.cells)) assert.ok(facts.includes(`My ${character.number} blocks form one connected shape.`)
           || facts.some(text => /^I am .* (cube|cuboid)!$/.test(text)), 'connected irregular and solid variants get a truthful current-shape fact');
       }
@@ -578,7 +649,7 @@ test('connected and disconnected irregular arrangements are judged by cells rath
   const irregular = { number: 31, width: 16, height: 16, depth: 1, cells, shapeKind: 'rectangle', formId: 'crazy:test' };
   const facts = getMathFacts(31, irregular);
   assert.ok(facts.includes('My 31 blocks form one connected shape.'));
-  assert.ok(facts.every(text => !text.startsWith('I am a ')));
+  assert.ok(facts.every(text => !text.startsWith('I am ')));
   assert.ok(facts.includes('I can arrange into a 1 by 31 rectangle!'));
   for (const text of facts) checkMathFact(text, 31, irregular);
 
@@ -587,11 +658,11 @@ test('connected and disconnected irregular arrangements are judged by cells rath
   for (let i = 0; i < 5; i++) deepCells.push({ x: 3, y: i % 3, z: Math.floor(i / 3) });
   const deep = { number: 32, cells: deepCells, width: 4, height: 3, depth: 3, shapeKind: 'crazy' };
   assert.ok(getMathFacts(32, deep).includes('My 32 blocks form one connected shape.'));
-  assert.ok(getMathFacts(32, deep).every(text => !text.startsWith('I am a ')));
+  assert.ok(getMathFacts(32, deep).every(text => !text.startsWith('I am ')));
   for (const text of getMathFacts(32, deep)) checkMathFact(text, 32, deep);
 
   const disconnected = { number: 31, shapeKind: 'crazy', cells: Array.from({ length: 31 }, (_, i) => ({ x: i, y: i, z: 0 })) };
-  assert.ok(getMathFacts(31, disconnected).every(text => !text.startsWith('I am a ') && !text.startsWith('My ')), 'corner contacts must not masquerade as a connected body');
+  assert.ok(getMathFacts(31, disconnected).every(text => !text.startsWith('I am ') && !text.startsWith('My ')), 'corner contacts must not masquerade as a connected body');
   assert.ok(getMathFacts(31, disconnected).includes('30 + 1 = 31.'));
 });
 
@@ -602,7 +673,7 @@ test('fresh crazy shapes retain truthful and speakable math across every charact
     depths.add(arrangement.depth);
     if (number >= 3) {
       assert.ok(facts.includes(`My ${number} blocks form one connected shape.`));
-      assert.ok(facts.every(text => !text.startsWith('I am a ')), 'a crazy outline must not claim to be a complete rectangle or cube');
+      assert.ok(facts.every(text => !text.startsWith('I am ')), 'a crazy outline must not claim to be a complete rectangle or cube');
     }
     for (const text of facts) {
       assert.ok(text.length <= 70, text);
@@ -659,14 +730,14 @@ test('malformed current arrangements omit shape claims instead of reverting to t
   for (const arrangement of malformed) {
     const facts = getMathFacts(27, arrangement);
     assert.ok(facts.includes('54 divided by 2 is 27.'));
-    assert.ok(facts.every(text => !text.startsWith('I am a ') && !text.startsWith('My ')));
+    assert.ok(facts.every(text => !text.startsWith('I am ') && !text.startsWith('My ')));
   }
 });
 
 test('the character range follows the data and invalid inputs safely fall back to One', () => {
   const highest = CHARACTERS.at(-1).number;
-  assert.equal(highest, 60);
-  assert.equal(CHARACTERS.length, 61);
+  assert.equal(highest, 70);
+  assert.equal(CHARACTERS.length, 71);
   assert.deepEqual(getMathFacts(CHARACTERS.length), getMathFacts(1), 'cast length is not the highest number');
   assert.ok(getMathFacts(highest).includes(`I have ${highest} equal blocks.`));
   assert.deepEqual(getMathFacts(String(highest)), getMathFacts(highest));

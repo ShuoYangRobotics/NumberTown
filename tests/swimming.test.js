@@ -83,7 +83,7 @@ test('fast travel compares proposed summit altitude instead of the old town alti
   const before={...thirty};
   assert.equal(bodiesOverlap(five,thirty),false,'this old-height comparison previously omitted Five');
   const placed=groundedArrival(thirty,SUMMIT_LANDMARK.arrival,[thirty,five]);
-  assert.equal(bodyHeight(placed),72);
+  assert.equal(bodyHeight(placed),300);
   assert.ok(Math.hypot(placed.x-five.x,placed.z-five.z)>=placed.radius+five.radius+.08);
   assert.deepEqual(thirty,before,'search must not mutate altitude or position before committing');
   assert.deepEqual(groundedArrival(five,SUMMIT_LANDMARK.arrival,[five]),five,'the original player must not become its own obstacle');

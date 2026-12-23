@@ -19,6 +19,9 @@ test('the nearest eligible visible friend is selected by body-edge distance, wit
 });
 
 test('vertical proximity uses real body spans for swimming, jumps and tall transformations', () => {
+  const seventy = friend(70, { height: 70 });
+  assert.ok(createNumberEncounters().update(seventy, [friend(61, { y: 70 })], 0));
+  assert.equal(createNumberEncounters().update(seventy, [friend(61, { y: 73 })], 0), null);
   const surface = friend(5), deep = friend(30, { y: -18, height: 2 });
   assert.equal(createNumberEncounters().update(surface, [deep], 0), null);
   assert.equal(createNumberEncounters().update(deep, [surface], 0), null);

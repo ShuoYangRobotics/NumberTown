@@ -204,7 +204,7 @@ test('chunky castles have four towers and a doorway; bridges have a supported de
   }
 });
 
-test('seeded crazy shapes preserve every cube and stay connected, compact and varied for 0–60', () => {
+test('seeded crazy shapes preserve every cube and stay connected, compact and varied for 0–70', () => {
   const depths = new Set();
   for (const original of CHARACTERS) {
     const geometries = new Set(), ids = new Set();
@@ -320,7 +320,7 @@ test('placement preserves the caller guard and checks it against the new body at
 
 test('every rendered arrangement retains unit cubes; faces, arms and feet attach to occupied surface cells', () => {
   for (const original of CHARACTERS) {
-    for (const definition of [...getCharacterArrangements(original.number), ...([3, 8, 21, 27, 36, 40, 41, 43, 45, 47, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60].includes(original.number) ? [createCrazyArrangement(original.number, 3), createCrazyArrangement(original.number, 17)] : [])]) {
+    for (const definition of [...getCharacterArrangements(original.number), ...([3, 8, 21, 27, 36, 40, 41, 43, 45, 47, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60].includes(original.number) || original.number>=61 ? [createCrazyArrangement(original.number, 3), createCrazyArrangement(original.number, 17)] : [])]) {
       const label = `${original.number}/${definition.formId}`, model = createCharacter(original.number, { definition });
       const blocks = [];
       model.root.updateMatrixWorld(true);

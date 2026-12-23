@@ -108,7 +108,7 @@ function goldenGrid(body, data) {
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normalData, 3));
   geometry.setIndex(indices);
-  const grid = mesh(geometry, data.number===60?'#7946b5':data.number>=50?'#478d98':data.number>=40?'#5da556':data.number>=31?'#b7a63f':'#b47a2e', 'raised golden unit grid');
+  const grid = mesh(geometry, data.number===70?'#667697':data.number>=60?'#7946b5':data.number>=50?'#478d98':data.number>=40?'#5da556':data.number>=31?'#b7a63f':'#b47a2e', 'raised golden unit grid');
   grid.castShadow = false; body.add(grid);
 }
 function outlineBody(body, data) {
@@ -174,6 +174,21 @@ function glove(parent, color, starGlove = false) {
     star(parent, 0, .005, .132, .115, .048, '#df334a');
     box(parent, 0, -.16, 0, .22, .065, .19, '#df334a');
   }
+}
+// Colour the bends of the arm mesh itself so all seven bands move as one.
+function stripeArm(arm){
+  const {tubularSegments,radialSegments}=arm.geometry.parameters;
+  const geometry=arm.geometry.toNonIndexed(),colors=[];
+  const palette=RAINBOW.map(color=>material(color).color);
+  for(let i=0;i<tubularSegments;i++){
+    const stripe=palette[Math.floor(i*palette.length/tubularSegments)];
+    for(let j=0;j<radialSegments*6;j++)colors.push(stripe.r,stripe.g,stripe.b);
+  }
+  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  arm.geometry.dispose();arm.geometry=geometry;
+  if(!materials.has('striped'))materials.set('striped',new THREE.MeshStandardMaterial({vertexColors:true,roughness:.54}));
+  arm.material=materials.get('striped');
+  arm.userData.rainbowStripes=palette.length;
 }
 function soccerBall(parent) {
   ball(parent, 0, 0, 0, .34, .34, .34, '#fffdf5', 'football');
@@ -349,6 +364,21 @@ function celestialStaff(parent, sun) {
   }
 }
 
+// Heights in these portraits are measured from the first row of cubes.
+// Keep the same glasses, brow and mouth geometry in a transformed face patch.
+const SIXTIES = {
+  61:{eyes:5.66, smile:5.03, gap:.43, size:.29, mouth:.83, arm:4.68, lip:'#951e46', brow:'#3e265f'},
+  62:{eyes:2.84, smile:2.12, gap:.44, size:.32, mouth:.85, arm:1.15, lip:'#4c2778', brow:'#402262'},
+  63:{eyes:5.70, smile:4.98, gap:.46, size:.32, mouth:.97, arm:4.46, lip:'#e85796', brow:'#553169'},
+  64:{eyes:4.46, smile:3.61, gap:.48, size:.34, mouth:.96, arm:3.65, lip:'#3a5c56', brow:'#5b328c'},
+  65:{eyes:1.96, smile:1.31, gap:.43, size:.30, mouth:.87, arm:1.05, lip:'#206881', brow:'#264c62'},
+  66:{eyes:2.50, smile:1.82, gap:.49, size:.31, mouth:.98, arm:1.10, lip:'#ae233f', brow:'#9e2947'},
+  67:{eyes:1.84, smile:1.15, gap:.46, size:.33, mouth:.87, arm:1.14, lip:'#613831', brow:'#613831'},
+  68:{eyes:2.60, smile:1.60, gap:.44, size:.30, mouth:.79, arm:1.56, lip:'#37194c', brow:'#462579'},
+  69:{eyes:11.72,smile:10.96,gap:.45,size:.32, mouth:.84, arm:10.65,lip:'#3d3745', brow:'#312838'},
+  70:{eyes:8.92, smile:8.13, gap:.64, size:.34, mouth:1.13,arm:6.40, lip:'#d99516', brow:'#9d7a27'},
+};
+
 function faceLayout(data) {
   const n = data.number, top = data.height + FEET;
   const result = { x: 0, eyeY: top - .37, mouthY: top - .76, gap: .235, size: .17, mouth: .52 };
@@ -408,6 +438,10 @@ function faceLayout(data) {
   if (n === 58) Object.assign(result, { eyeY:FEET+1.78, mouthY:FEET+.93, gap:.64, size:.40, mouth:.92 });
   if (n === 59) Object.assign(result, { eyeY:FEET+8.45, mouthY:FEET+7.22, gap:.73, size:.42, mouth:1.14 });
   if (n === 60) Object.assign(result, { x:0, eyeY:FEET+8.15, mouthY:FEET+6.55, gap:3.06, size:.31, mouth:1.40 });
+  if (SIXTIES[n]) {
+    const {eyes,smile,gap,size,mouth}=SIXTIES[n];
+    Object.assign(result,{x:n===67?-.5:0,eyeY:FEET+eyes,mouthY:FEET+smile,gap,size,mouth});
+  }
   return result;
 }
 const faceTransforms = new WeakMap();
@@ -432,8 +466,15 @@ function faceTransform(data) {
   const original=getCharacterDefinition(data.number),source=faceLayout(original);
   if(!isTransformed(data))return{source,scale:1,x:0,y:0,z:(bodyDepth(data)-1)/2};
   if(faceTransforms.has(data))return faceTransforms.get(data);
-  const halfWidth=Math.max(source.gap+Math.max(source.size*1.6,original.number===50?.73:.5),source.mouth*.6,original.number===59?2.5:original.number===56?2.15:original.number===55?1.62:0);
-  const above=original.number===56?1.8:original.number===25?1.2:original.number===50?1.2:[40,42,48,55,57,58].includes(original.number)?1.1:[21,36,45].includes(original.number)?.98:source.size*1.9+.15;
+  // Align the eyes with the coloured centre of these two special arrangements.
+  if(data.number===64&&data.formId==='4x4x4'){
+    return {source,scale:1,x:0,y:-2,z:1.515,cell:{x:2,y:2,z:3},patch:{x:1,y:1,width:2,height:3,z:3}};
+  }
+  if(data.number===69&&data.formId==='octagon'){
+    return {source,scale:1,x:0,y:-7.44,z:.015,cell:{x:4,y:3,z:0},patch:{x:3,y:3,width:3,height:3,z:0}};
+  }
+  const halfWidth=Math.max(source.gap+Math.max(source.size*1.6,original.number===50?.73:.5),source.mouth*.6,original.number===59?2.5:original.number===56?2.15:original.number===55?1.62:original.number===70?1.36:original.number===66?1.10:0);
+  const above=original.number===56?1.8:[25,50,66,68].includes(original.number)?1.2:[40,42,48,55,57,58,63,64].includes(original.number)?1.1:[21,36,45].includes(original.number)?.98:source.size*1.9+.15;
   const lower=source.mouthY-source.mouth*.5-.07,upper=source.eyeY+above;
   const visible=frontCells(data),front=new Map(visible.map(cell=>[`${cell.x},${cell.y}`,cell.z??0]));
   let best=null;
@@ -469,8 +510,49 @@ export function getCharacterFaceLayout(number,definition){
   const data=definition??getCharacterDefinition(number),t=faceTransform(data),f=t.source;
   return{...f,x:f.x*t.scale+t.x,eyeY:f.eyeY*t.scale+t.y,mouthY:f.mouthY*t.scale+t.y,gap:f.gap*t.scale,size:f.size*t.scale,mouth:f.mouth*t.scale};
 }
+function sixtiesGlasses(parent, n, f) {
+  for(const side of [-1,1]){
+    const x=f.x+side*f.gap, y=f.eyeY;
+    // Frames have a solid inset behind the animated eyes, including when
+    // the wearer closes their eyes while laughing.
+    if(n===66){
+      const wing=[[-.48,-.46],[.52,-.46],[.58,1.10],[-.48,.40]];
+      polygon(parent,wing.map(([u,v])=>[side*u,v]),.06,'#a41d43',x,y,.496,'red superhero mask border');
+      polygon(parent,wing.map(([u,v])=>[side*u*.85,v*.84]),.045,'#fff9ed',x,y,.542,'white staircase superhero mask');
+    }
+    if([63,64,66,68,70].includes(n)){
+      const [w,h,color,name]=({
+        63:[.79,1.01,'#d49924','golden arch glasses'],
+        64:[.86,.86,'#276638','green square glasses'],
+        66:[.68,.72,'#462339','hero eye frame'],
+        68:[.70,1.34,'#402270','tall violet glasses'],
+        70:[1.14,.83,'#f2c62c','golden rainbow glasses'],
+      })[n];
+      roundedPackBox(parent,x,y,.542,w,h,.115,'#fffef8','spectacle inset');
+      rectangleRing(parent,x,y,.603,w,h,n===66?.036:.062,color).name=name;
+    }else{
+      const [color,name]=({
+        61:side<0?['#244bd4','blue diamond lens']:['#df2439','red diamond lens'],
+        62:['#442563','calendar eye rim'],
+        65:['#13637e','teal eye rim'],
+        67:['#603727','cowboy spectacles'],
+        69:['#494252','charcoal spectacles'],
+      })[n];
+      if(n===61)star(parent,x,y,.497,.52,.41,'#372251',6,0).name='diamond lens surround';
+      const r=f.size*1.16;
+      cylinder(parent,x,y,.546,r,.105,'#fffef8','round spectacle inset','z');
+      ring(parent,x,y,.601,r,r,n===61?.072:.055,color).name=name;
+    }
+  }
+  if([61,64,67,69,70].includes(n)){
+    const width=n===70?.14:.10;
+    tube(parent,[[f.x-width,f.eyeY,.609],[f.x,f.eyeY+.074,.629],[f.x+width,f.eyeY,.609]],.046,
+      n===70?'#f2c62c':n===64?'#276638':SIXTIES[n].brow,false,'spectacle bridge');
+  }
+}
 function eyeDecorations(parent, data, f) {
   const n = data.number;
+  if(SIXTIES[n])return sixtiesGlasses(parent,n,f);
   if(n===56){
     box(parent,f.x,f.eyeY,.533,2.55,.33,.06,'#d12c93','magenta superhero mask bridge');
     for(const side of[-1,1])for(let index=0;index<4;index++){
@@ -636,7 +718,7 @@ function eye(parent, x, y, size, emotion, color) {
   }
 }
 function mouth(parent, x, y, width, emotion, number) {
-  const lip = ({31:'#9c4033',32:'#cc9433',33:'#cd3e57',34:'#378b43',35:'#247f91',36:'#a72e7a',37:'#a64341',38:'#dc9a30',39:'#677987',40:'#378e4b',41:'#467e2d',42:'#327f9c',43:'#c74a39',44:'#c74f6d',45:'#369aa4',46:'#c44f98',47:'#c54c6d',48:'#bd3d9e',49:'#285c3c',50:'#ca5799',51:'#b42636',52:'#a93b2b',53:'#dc76b7',54:'#2562a4',55:'#d52c43',56:'#bc278a',57:'#762f98',58:'#db75b2',59:'#495058',60:'#f078c2'})[number] ?? (number === 6 || number === 10 || number === 15 ? '#d7318b' : number === 7 ? '#f2d529' : number === 13 ? '#793c7d' : number === 14 ? '#36802b' : number===16?'#46215f':number===17?'#7431a3':number===18?'#8b256f':number===19?'#4b5251':number===20?'#9b4b88':number===23?'#8c4688':number===24?'#226d42':number===25?'#246e8c':'#713549');
+  const lip = SIXTIES[number]?.lip ?? ({31:'#9c4033',32:'#cc9433',33:'#cd3e57',34:'#378b43',35:'#247f91',36:'#a72e7a',37:'#a64341',38:'#dc9a30',39:'#677987',40:'#378e4b',41:'#467e2d',42:'#327f9c',43:'#c74a39',44:'#c74f6d',45:'#369aa4',46:'#c44f98',47:'#c54c6d',48:'#bd3d9e',49:'#285c3c',50:'#ca5799',51:'#b42636',52:'#a93b2b',53:'#dc76b7',54:'#2562a4',55:'#d52c43',56:'#bc278a',57:'#762f98',58:'#db75b2',59:'#495058',60:'#f078c2'})[number] ?? (number === 6 || number === 10 || number === 15 ? '#d7318b' : number === 7 ? '#f2d529' : number === 13 ? '#793c7d' : number === 14 ? '#36802b' : number===16?'#46215f':number===17?'#7431a3':number===18?'#8b256f':number===19?'#4b5251':number===20?'#9b4b88':number===23?'#8c4688':number===24?'#226d42':number===25?'#246e8c':'#713549');
   if(number===25&&emotion==='happy'){
     tube(parent,[[x-width*.34,y+.05,.62],[x,y-width*.16,.64],[x+width*.34,y+.05,.62]],.026,lip,false,'gentle blue smile');
     return;
@@ -664,6 +746,22 @@ function mouth(parent, x, y, width, emotion, number) {
   tube(parent, [[x - width * .26, y + .026, .628], [x, y - .011, .636], [x + width * .26, y + .039, .628]], .027, '#fffaf0');
   ball(parent, x + width * .045, y - h * .83, .619, width * .15, h * .15, .012, '#f37d9c', 'tongue');
 }
+function sixtiesBrow(group,n,x,f,emotion,side){
+  if(n===66||n===70)return;
+  const color=SIXTIES[n].brow;
+  const y=f.eyeY+(n===68?.87:n===63?.71:n===64?.69:.575)+(emotion==='curious'&&side===1?.09:0);
+  const tilt=emotion==='sad'?side*.23:emotion==='curious'?.14:-side*.06;
+  if(n===63){
+    const strip=new THREE.Group();strip.position.set(x,y,.578);strip.rotation.z=tilt;group.add(strip);
+    RAINBOW.forEach((c,i)=>box(strip,(i-3)*.101,0,0,.102,.15,.12,c,'rainbow eyebrow stripe'));
+  }else if(n===64||n===68){
+    const brow=roundedPackBox(group,x,y,.564,n===68?.61:.79,n===68?.19:.24,.14,color,'violet block eyebrow');
+    brow.rotation.z=tilt;
+  }else{
+    const span=f.size*.89;
+    tube(group,[[x-span,y-tilt*span,.597],[x,y+.086,.622],[x+span,y+tilt*span,.597]],.055,color,false,'arched eyebrow');
+  }
+}
 function expression(data, f, emotion) {
   const group = new THREE.Group(); group.name = `expression ${emotion}`;
   const positions = data.number === 1 ? [f.x] : [f.x - f.gap, f.x + f.gap];
@@ -672,10 +770,11 @@ function expression(data, f, emotion) {
     const eyelidColor=data.number===8?'#955d41':data.number===16?'#7541c2':data.number===19&&i===1?'#b4bcba':data.number===20?'#e8b76b':data.number===21?'#3f256e':data.number===23?'#edcd40':data.number===24?'#77c627':data.number===36?'#ec2696':data.number===40?'#a9e888':data.number===43?'#ffe33c':data.number===45?'#7c8b82':data.number===49?'#a0a6a2':data.number===50?'#84d3dc':data.number===56?'#dc329d':data.number===58?'#ae327a':data.number>=51?data.color:data.number>40?'#b0ed91':data.number>=31?'#fff387':data.number>=22?'#ffd58b':data.number>=10?'#fffaf1':data.color;
     if(data.number!==26){
       const size=f.size*(i===1?([22,44].includes(data.number)?.72:data.number===33?.74:1):1);
-      if([32,40,42,48,52,57].includes(data.number)){
+      if([32,40,42,48,52,57,63,68].includes(data.number)){
         const tallEye=new THREE.Group();tallEye.position.y=f.eyeY;tallEye.scale.y=1.45;group.add(tallEye);eye(tallEye,x,0,size,emotion,eyelidColor);
       }else eye(group,x,f.eyeY,size,emotion,eyelidColor);
     }
+    if(SIXTIES[data.number]){sixtiesBrow(group,data.number,x,f,emotion,side);continue;}
     if (emotion === 'happy' && data.number<31 && ![4, 9, 12, 13, 14,18,19,20,23,24,25,26,29].includes(data.number)) continue;
     if([36,45,50,52,55,56,60].includes(data.number)&&emotion==='happy')continue;
     const y = f.eyeY + f.size * ([32,40,42,48,52,57].includes(data.number)?2.1:emotion === 'surprised' ? 1.65 : 1.4);
@@ -726,8 +825,8 @@ const DIGITS = {
 function numberPlaque(root, data) {
   const label = new THREE.Group(); label.name = `number ${data.number}`;
   const extra = data.number === 7 ? .6 : data.number === 21 ? .72 : data.number===26?.57:data.number===30?1.03:data.number===49?.62:data.number===52?1.15:[31,34].includes(data.number)?.48:data.number===37?.95:data.number === 3 || data.number === 14 ? .46 : 0;
-  const anchor=isTransformed(data)||[41,42,46,47].includes(data.number)?topAttachment(data):null;
-  label.position.set(anchor?.x??(data.number===20?.55:0), data.height + FEET + (data.number===20?.54:.47) + extra, (anchor?.z??0)+.03);
+  const anchor=isTransformed(data)||[41,42,46,47].includes(data.number)||SIXTIES[data.number]?topAttachment(data):null;
+  label.position.set(anchor?.x??(data.number===20?.55:0), data.height + FEET + (data.number===20?.54:.47) + (root.userData.headroom??extra), (anchor?.z??0)+.03);
   const digits = String(data.number), width = digits.length === 2 ? .65 : .43;
   ball(label, 0, 0, 0, width, .43, .055, '#fffcf1', 'number plaque');
   for (let i = 0; i < digits.length; i++) {
@@ -771,6 +870,7 @@ function frontDecoration(root,data,cell,name){
   group.userData.attachedCell={x:cell.x,y:cell.y,z:cell.z??0};root.add(group);return group;
 }
 function laterDecorations(root,data) {
+  if(SIXTIES[data.number])return sixtiesDecorations(root,data);
   const n=data.number,transformed=isTransformed(data),anchor=transformed?topAttachment(data):{x:0,y:FEET+data.height,z:0,width:data.width};
   const visible=frontCells(data),face=faceTransform(data);
   if(n>=51){fiftiesDecorations(root,data);return;}
@@ -980,6 +1080,145 @@ function fiftiesDecorations(root,data) {
     }
   }
 }
+function sixtiesHeadwear(root,data) {
+  const n=data.number, anchor=topAttachment(data);
+  const hat=new THREE.Group();
+  hat.name=({63:'striped gray trilby',65:'purple miniature hat',67:'cowboy hat',70:'rainbow crown'})[n];
+  hat.position.set(anchor.x,anchor.y,anchor.z);
+  hat.userData.attachedCell=anchor.cell;
+  root.add(hat);
+  if(n===70){
+    hat.scale.setScalar(Math.min(1,anchor.width/1.9));
+    RAINBOW.forEach((color,i)=>{
+      const plume=new THREE.Group();plume.name='rainbow plume';
+      plume.position.x=(i-3)*.26;
+      plume.rotation.z=(3-i)*.155;
+      hat.add(plume);
+      const h=1.41-.13*Math.abs(3-i);
+      roundedPackBox(plume,0,h/2-.055,0,.34,h,.29,color,'rounded plume');
+      box(plume,-.086,h*.69,.15,.038,h*.39,.012,'#fff0a2','plume highlight');
+    });
+  }else if(n===65){
+    cylinder(hat,0,.045,0,.72,.095,'#3f2079','violet brim').scale.z=.87;
+    cylinder(hat,0,.42,0,.47,.74,'#713ebb','violet crown');
+    cylinder(hat,0,.21,0,.48,.17,'#442571','midnight hat band');
+    for(let i=0;i<3;i++)box(hat,(i-1)*.17,.30+i*.12,.476,.19,.13,.05,RAINBOW[i*2],'hat staircase badge');
+  }else{
+    const cowboy=n===67;
+    hat.scale.setScalar(Math.min(1,anchor.width/1.91));
+    const brim=cylinder(hat,0,.035,0,1.02,.11,cowboy?'#703717':'#495267','hat brim');
+    brim.scale.z=.72;
+    const crown=mesh(new THREE.CylinderGeometry(.54,.72,.69,24),cowboy?'#ba6a2c':'#aeb2bc','tapered crown');
+    crown.position.y=.4;hat.add(crown);
+    if(cowboy){
+      cylinder(hat,0,.19,0,.707,.19,'#613225','leather hat band');
+      star(hat,0,.24,.708,.176,.088,'#ffd64d').name='golden sheriff star';
+      for(const side of [-1,1]){
+        const curl=ball(hat,side*.94,.14,0,.31,.071,.49,'#8c441c','curled cowboy brim');
+        curl.rotation.z=side*.44;
+      }
+    }else{
+      for(let i=0;i<3;i++)cylinder(hat,0,.20+i*.23,0,.706-i*.06,.068,'#586177','silver hat stripe');
+    }
+  }
+  // The number always clears the hat, even atop an uneven or layered form.
+  root.userData.headroom=new THREE.Box3().setFromObject(hat).max.y-anchor.y+.05;
+  root.userData.visualHeight+=root.userData.headroom;
+}
+
+// Pick only real front-facing cubes, taking the whole face patch off the
+// list. A folded or one-row shape can wear a small version of each accessory.
+function sixtiesDecorations(root,data) {
+  const n=data.number;
+  if([63,65,67,70].includes(n))sixtiesHeadwear(root,data);
+  if(![62,63,65,68,69].includes(n))return;
+  const face=faceTransform(data).patch;
+  const free=frontCells(data).filter(({x,y})=>!face||x<face.x||x>=face.x+face.width||y<face.y||y>=face.y+face.height);
+  let sideFaces;
+  // Nearest unused cell to a preferred point, in fractions of body size.
+  function attach(name,u,v,preferred){
+    // A deep cuboid can have its entire front covered by the face. Use the
+    // exposed right side for remaining details, with +Z rotated toward +X.
+    if(!free.length){
+      if(!sideFaces){
+        const occupied=new Set(data.cells.map(c=>`${c.x},${c.y},${c.z??0}`));
+        sideFaces=data.cells.filter(c=>!occupied.has(`${c.x+1},${c.y},${c.z??0}`));
+      }
+      const cell=sideFaces.pop(), group=frontDecoration(root,data,cell,name);
+      group.position.x+=.515;group.position.z-=.515;group.rotation.y=Math.PI/2;
+      return group;
+    }
+    const dist=c=>Math.hypot(c.x+.5-data.width*u,c.y+.5-data.height*v);
+    const available=preferred?free.filter(preferred):free;
+    const cell=(available.length?available:free).reduce((a,b)=>dist(a)<dist(b)?a:b);
+    free.splice(free.indexOf(cell),1);
+    return frontDecoration(root,data,cell,name);
+  }
+  if(n===62){
+    // The rings straddle the edges on either side of the two orange tabs.
+    const top=topAttachment(data);
+    const binding=new THREE.Group();binding.name='orange calendar binding';root.add(binding);
+    if(isTransformed(data)){
+      binding.position.set(top.x,top.y+.34,top.z);
+      binding.scale.x=Math.min(1,top.width/6);
+      binding.userData.attachedCell=top.cell;
+      root.userData.headroom=.8;
+      root.userData.visualHeight+=root.userData.headroom;
+    }else binding.position.set(0,top.y-1,0);
+    box(binding,0,-.18,0,6,.36,1.052,'#ffa034','orange binding strip');
+    for(const x of [-2.5,-1.5,1.5,2.5]){
+      cylinder(binding,x,-.17,.53,.111,.035,'#b85e22','ring eyelet','z');
+      tube(binding,[[x,-.17,.51],[x,-.16,.598],[x,.25,.57],[x,.36,0],[x,.25,-.57],[x,-.16,-.598],[x,-.17,-.51]],.058,'#dce2e5',false,'silver calendar ring');
+    }
+  }
+  if(n===63){
+    const band=attach('rainbow headband',.5,7.5/9);
+    if(isTransformed(data)){
+      const {x,y,z}=band.userData.attachedCell;
+      const row=new Set(free.filter(c=>c.y===y&&(c.z??0)===z).map(c=>c.x));
+      let left=x,right=x;
+      if(!band.rotation.y){
+        while(row.has(left-1))left--;
+        while(row.has(right+1))right++;
+      }
+      const width=Math.min(7,right-left+1);
+      const center=Math.max(left+width/2,Math.min(x+.5,right+1-width/2));
+      band.position.x+=center-x-.5;
+      band.scale.setScalar(width/7);
+    }
+    for(let i=0;i<7;i++){
+      box(band,0,(3-i)*.135,.035,7,.137,.072,RAINBOW[i],'rainbow headband stripe');
+    }
+    for(let i=0;i<3;i++){
+      const arch=mesh(new THREE.TorusGeometry(.44+i*.21,.117,10,28,Math.PI),['#ede9d9','#aab1bd','#65677a'][i],'silver rainbow arch');
+      arch.position.set(1.63,-.44,.158);band.add(arch);
+    }
+  }
+  if(n===65||n===69){
+    const blue=n===65;
+    for(const side of blue?[-1]:[-1,1]){
+      const y=face?(side<0?face.y-.5:face.y+face.height+.5):blue?.5:11.5+side*2;
+      const u=face?(face.x+face.width/2)/data.width:.5;
+      const tie=attach(blue?'blue bow tie':'black bow tie',u,y/data.height,
+        face?cell=>side<0?cell.y<face.y:cell.y>=face.y+face.height:null);
+      if(isTransformed(data))tie.scale.setScalar(.66);
+      for(const side of [-1,1]){
+        const wing=ball(tie,side*.385,0,.087,.329,.244,.132,blue?'#244ab4':'#312b44','bow wing');
+        wing.rotation.z=side*.11;
+        tube(tie,[[side*.15,0,.222],[side*.27,.038,.215],[side*.43,.084,.21]],.025,blue?'#78a5f6':'#68577a',false,'bow fold');
+      }
+      ball(tie,0,0,.184,.174,.186,.146,blue?'#4a8fee':'#514969','bow knot');
+    }
+  }
+  if(n===68){
+    for(const [x,y] of [[0,0],[3,3],[0,4],[2,6],[0,9],[2,11],[3,14]]){
+      const seam=attach('magenta stitch',(x+.5)/4,(y+.5)/17);
+      for(const side of [-1,1])box(seam,side*.13,0,.028,.053,.83,.042,'#cd428e','pink seam');
+      for(let i=-1;i<=1;i++)box(seam,0,i*.23,.065,.355,.051,.053,'#ff92c6','cross stitch').rotation.z=.285;
+    }
+  }
+}
+
 function decorations(root, data) {
   const n = data.number, top = data.height + FEET;
   if (n === 3) {
@@ -1183,17 +1422,28 @@ export function createCharacter(number, {definition} = {}) {
   }
   outlineBody(body, data);
   const feet = [];
-  const bottomCells=frontCells(data).filter(cell=>cell.y===0);
+  const bottomCells=frontCells(data).filter(cell=>cell.y===0).sort((a,b)=>a.x-b.x);
   for (const side of [-1, 1]) {
     const pivot = new THREE.Group();
     let fx = !transformed&&data.number === 15 ? 1.5 + side * .3 : !transformed&&data.number===23?-.5+side*.32:!transformed&&data.number===31?-1+side*.19:!transformed&&data.number===45?1.7+side*.3:!transformed&&data.number===55?2.45+side*.3:side * Math.min(.65, data.width * .26),fz=0,footCell;
-    if(transformed){
-      footCell=bottomCells.reduce((best,cell)=>Math.abs(cell.x+.5-data.width/2-fx)<Math.abs(best.x+.5-data.width/2-fx)?cell:best);
+    if(transformed||SIXTIES[data.number]){
+      if(!transformed&&data.number===67)fx-=.5;
+      let support=bottomCells;
+      if(SIXTIES[data.number]){
+        // On asymmetrical shapes the same cube may be nearest both shoes.
+        // Use separate supports or place the pair together on a single tip.
+        if(bottomCells.length===1)fx=bottomCells[0].x+.5-data.width/2+side*.27;
+        else{
+          const split=Math.floor(bottomCells.length/2);
+          support=side<0?bottomCells.slice(0,split):bottomCells.slice(split);
+        }
+      }
+      footCell=support.reduce((best,cell)=>Math.abs(cell.x+.5-data.width/2-fx)<Math.abs(best.x+.5-data.width/2-fx)?cell:best);
       fx=Math.max(footCell.x+.16-data.width/2,Math.min(footCell.x+.84-data.width/2,fx));fz=(footCell.z??0)-(depth-1)/2;
       root.userData.footAttachments.push({side,x:fx,y:FEET,z:fz,cell:{x:footCell.x,y:footCell.y,z:footCell.z??0}});
     }
     pivot.position.set(fx, .38, fz); root.add(pivot); feet.push(pivot);
-    const newFootColor=({31:'#a33730',32:'#cd8b35',33:'#498349',34:'#4f9d40',35:'#287b92',36:side<0?'#e4cf51':'#6e35ad',37:side<0?'#a99854':'#88449d',38:'#9d8641',39:'#657176',40:'#398d45',41:'#4f7d34',42:'#2b7191',43:side<0?'#b79d31':'#b84739',44:side<0?'#c44d55':'#318c74',45:'#4da6a3',46:'#63528e',47:side<0?'#b8b642':'#5da88c',48:'#913582',49:'#2b7238',50:'#326d7c'})[data.number];
+    const newFootColor=({31:'#a33730',32:'#cd8b35',33:'#498349',34:'#4f9d40',35:'#287b92',36:side<0?'#e4cf51':'#6e35ad',37:side<0?'#a99854':'#88449d',38:'#9d8641',39:'#657176',40:'#398d45',41:'#4f7d34',42:'#2b7191',43:side<0?'#b79d31':'#b84739',44:side<0?'#c44d55':'#318c74',45:'#4da6a3',46:'#63528e',47:side<0?'#b8b642':'#5da88c',48:'#913582',49:'#2b7238',50:'#326d7c',63:'#773b90',66:'#53348e',67:'#7b4327',70:'#553780'})[data.number];
     const footColor = newFootColor ?? (data.number === 15 ? side < 0 ? '#f8efe8' : '#40c9de' : data.number===19?side<0?'#343d3e':'#727c7a':data.number===20?'#242b2d':data.number===21?side<0?'#d6b46a':'#c82d28':data.number===22?side<0?'#285f91':'#af342e':data.dark);
     const legColor=newFootColor??(data.number===20?'#d58a2f':data.number===21?side<0?'#d6b46a':'#c82d28':data.number===22?side<0?'#285f91':'#af342e':data.number===24?'#64ac25':data.dark);
     tube(pivot, [[0, .03, 0], [0, -.13, 0], [0, -.22, .04]], .075, legColor);
@@ -1203,11 +1453,22 @@ export function createCharacter(number, {definition} = {}) {
     if(data.number===21&&side<0)for(const y of[-.14,-.21,-.28])box(pivot,0,y,.365,.25,.026,.035,'#fff0c5','hiking boot lace');
     if(data.number===22)for(const y of[-.14,-.25])box(pivot,0,y,.363,.27,.035,.025,'#fff0d2','striped trainer');
     if(data.number===33)for(const y of[-.09,-.18])box(pivot,0,y,.22,.22,.045,.15,'#fff4ce','football sock stripe');
+    if(data.number===63||data.number===70){
+      for(let i=0;i<7;i++)cylinder(pivot,0,-.025-i*.03,.03,.111,.031,RAINBOW[i],'rainbow sock stripe');
+    }
+    if(data.number===66){
+      roundedPackBox(pivot,0,-.17,.128,.35,.215,.45,'#fffdf3','white hero boot');
+      box(pivot,0,-.086,.136,.36,.046,.471,'#ef496a','hero boot trim');
+    }
+    if(data.number===67){
+      cylinder(pivot,0,-.125,0,.169,.25,'#8f512f','cowboy boot cuff');
+      box(pivot,0,-.113,.169,.152,.097,.029,'#efb646','gold boot buckle');
+    }
     if(data.number===44)box(pivot,0,-.12,.18,.27,.13,.27,'#fffbed','white football boot cuff');
   }
   const arms = [];
   const lowFace = data.number >= 11;
-  const armY = transformed?FEET+Math.max(.45,data.height/3):({21:4.5,22:1.3,23:1.12,24:3.9,25:1.55,26:2.0,27:1.9,28:1.5,29:1.1,30:8.3,31:1.82,32:1.7,33:1.18,34:1.65,35:1.6,36:1.18,37:6.5,38:1.45,39:7.55,40:5.8,41:2.9,42:5.15,43:1.0,44:.92,45:1.7,46:1.4,47:2.9,48:2.3,49:3.55,50:5.2,51:1.1,52:1.75,53:.95,54:2.55,55:2.05,56:6.40,57:1.15,58:1.05,59:5.15,60:5.65})[data.number] ?? (lowFace ? (data.number === 12 ? 1.02 : 1.0) : data.height + FEET - (data.number === 6 ? 1.12 : data.number === 9 ? 1.5 : data.number === 10 ? 1.6 : .8));
+  const armY = transformed?FEET+Math.max(.45,data.height/3):SIXTIES[data.number]?.arm??({21:4.5,22:1.3,23:1.12,24:3.9,25:1.55,26:2.0,27:1.9,28:1.5,29:1.1,30:8.3,31:1.82,32:1.7,33:1.18,34:1.65,35:1.6,36:1.18,37:6.5,38:1.45,39:7.55,40:5.8,41:2.9,42:5.15,43:1.0,44:.92,45:1.7,46:1.4,47:2.9,48:2.3,49:3.55,50:5.2,51:1.1,52:1.75,53:.95,54:2.55,55:2.05,56:6.40,57:1.15,58:1.05,59:5.15,60:5.65})[data.number] ?? (lowFace ? (data.number === 12 ? 1.02 : 1.0) : data.height + FEET - (data.number === 6 ? 1.12 : data.number === 9 ? 1.5 : data.number === 10 ? 1.6 : .8));
   for (const side of [-1, 1]) {
     const count = data.number === 8 || data.number === 56 ? 3 : 1;
     for (let i = 0; i < count; i++) {
@@ -1218,14 +1479,15 @@ export function createCharacter(number, {definition} = {}) {
       root.userData.armAttachments.push({side,x:pivot.position.x,y:pivot.position.y,z:pivot.position.z,...(attachment?{cell:attachment.cell}:{})});
       pivot.userData.armAttachment=true;
       root.add(pivot);
-      const lifted = data.number === 6 && side < 0 || [7,10,37,39,40].includes(data.number) && side > 0 || [16,22,25,27,30].includes(data.number);
+      const lifted = data.number === 6 && side < 0 || [7,10,37,39,40,64,70].includes(data.number) && side > 0 || [16,22,25,27,30].includes(data.number);
       const limbColor=({41:side<0?'#4c9c36':'#b73542',43:side<0?'#d68b35':'#c1483b',44:side<0?'#29a9b6':'#bd3657',45:'#38a6a6',48:side<0?'#68349a':'#b33b94',50:'#326b80',52:'#292b2d',54:'#2b6b9d',55:'#27a7c1',56:'#6d39a4',57:'#783999',58:'#ae347e',59:'#4e5360',60:'#7d45b4'})[data.number]??([37,38].includes(data.number)?'#c4b65b':data.number===19?(side<0?'#414a4c':'#9ba3a1'):data.number===20?'#dd8c2c':data.number===22?(side<0?'#285f91':'#af342e'):data.dark);
       const handY = data.number===24?-.05:transformed&&data.height===1?(lifted?.22:-.25):lifted ? .48 : data.number === 8 ? .33 : data.number === 1 ? -.32 : -.49;
-      const handX = side * (data.number === 8 ? .88 : data.number===56?.66:data.number===24?.68:data.number===25?.55:.39);
+      const handX = side * (SIXTIES[data.number] ? .66 : data.number === 8 ? .88 : data.number===56?.66:data.number===24?.68:data.number===25?.55:.39);
       const points = data.number === 8
         ? [[0, 0, 0], [side * .44, -.25, .05], [side * .84, -.14, .07], [handX, handY, .06]]
         : [[0, 0, 0], [side * .3, data.number===24?-.07:lifted ? -.05 : -.18, .03], [handX, handY, .055]];
       const arm = tube(pivot, points, data.number === 8 ? .09 : .085, limbColor, false, data.number === 8 ? 'tentacle' : 'arm');
+      if(data.number===63||data.number===70)stripeArm(arm);
       if (data.number === 8) {
         const curve = arm.geometry.parameters.path;
         for (const t of [.26, .44, .62, .8, .97]) {

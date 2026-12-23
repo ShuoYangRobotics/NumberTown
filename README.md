@@ -1,6 +1,6 @@
 # NumberTown
 
-**NumberTown is an educational 3D browser game inspired by Numberblocks.** Choose a character from **Zero to Sixty**, explore a colorful town, and discover math through shapes, conversations, and play. Each character from One to Sixty contains exactly its number of equal-sized cubes; Zero is a floating smile.
+**NumberTown is an educational 3D browser game inspired by Numberblocks.** Choose a character from **Zero to Seventy**, explore a colorful town, and discover math through shapes, conversations, and play. Each character from One to Seventy contains exactly its number of equal-sized cubes. Zero is a floating smile.
 
 Turn a number into a rectangle, a staircase, or a surprising connected shape without changing its cube count. Ask for a math fact, meet another number to hear a calculation involving both, or simply wander through the town. The game is designed for children to explore at their own pace, with optional spoken dialogue and on-screen speech bubbles.
 
@@ -10,9 +10,14 @@ Turn a number into a rectangle, a staircase, or a surprising connected shape wit
 
 ## What you can do
 
-- **Play with numbers:** control 61 characters, change their expressions, and transform their cube arrangements. Larger numbers can form butterflies, rockets, castles, bridges, and other funny shapes. The newest friends, Fifty-One through Sixty, bring detailed outfits, masks, rainbow accents, a magnet, and more arrangements to discover. Math conversations cover addition, subtraction, multiplication, division, and number properties.
+- **Play with numbers:** control 71 characters, change their expressions, and transform their cube arrangements. Larger numbers can form butterflies, rockets, castles, bridges, and other funny shapes. Try Sixty-One’s diamond, Sixty-Seven’s rainbow and Seventy’s seven towers of ten. Select Sixty-Four and press **T** to turn an 8 × 8 square into a 4 × 4 × 4 cube. Math conversations cover addition, subtraction, multiplication, division, and number properties.
 - **Explore a lively town:** visit 90 houses, 30 stores, a library, and a school. Cross three river bridges, follow flower-lined roads, meet ten cats and ten dogs, and watch 90 colorful Numberblobs bounce around and visit houses. Nearby blobs share 30 varied responses about math, weather, mountains, and the sea.
-- **Find activities:** kick a football, visit the 18-cabin Ferris wheel, climb the hill and mountain trails, swim with sea life, and throw a beach ball. Ride a train through desert, rainforest, snow mountains, and farmland, learning animal facts along the way.
+- **Find activities:** kick a football, visit the 18-cabin Ferris wheel, climb Sunny Hill, swim with sea life, and throw a beach ball. Ride a train through desert, rainforest, snow mountains, and farmland, learning animal facts along the way.
+- **Explore the northern mountains.** Walk the winding trail to the 105 m terrace and 300 m lookout. For a view of both riverbanks and the sea, ride a cable car from the valley to the 1,000 m sky deck.
+
+![Sixty-One through Seventy, from a purple diamond to seven rainbow columns](docs/screenshots/sixty-one-to-seventy.jpg)
+
+*Press **Tab**, type a number, and press **Enter**. Press **T** to try [each character’s first transformation](docs/PLAYING.md#sixty-one-through-seventy).*
 
 ![The east-bank park with its Ferris wheel and colorful cabins](docs/screenshots/wheel-park.jpg)
 
@@ -24,7 +29,11 @@ Turn a number into a rectangle, a staircase, or a surprising connected shape wit
 
 ![The mountain summit deck overlooking NumberTown and its surroundings](docs/screenshots/mountain-summit.jpg)
 
-*Follow the winding paved mountain trail to the summit deck, then rotate the camera to enjoy the view.*
+*Choose **Mountain trail → Follow trail**. The guide stops at 105 m. Choose **Continue to 300 m** for the second climb, or explore on foot.*
+
+![Twenty-Seven riding a cable car above the winding mountain trail](docs/screenshots/cable-car.jpg)
+
+*Choose **Cable car** and press **F** to board. You step off automatically at the 1,000 m station. Press **F** there to ride back down.*
 
 ## Run locally
 
@@ -60,13 +69,13 @@ Click the game scene first to give it keyboard focus.
 | --- | --- |
 | **WASD** or arrow keys | Walk |
 | Drag / mouse wheel | Rotate the camera / zoom |
-| **Tab**, type **0–60**, then **Enter** | Choose a character |
+| **Tab**, type **0–70**, then **Enter** | Choose a character |
 | **M** | Open the town map and travel to a destination |
 | **T** / **Shift + T** | Cycle arrangements / make a fresh connected crazy shape |
 | **K** | Ask your selected character for a math fact |
 | **Z / X** | Swim up / down; release to hold your height |
-| **F** | Kick, pick up or throw a ball, or board a nearby train |
-| **Space** / **Esc** | Hop on land or speed up the train / leave the train |
+| **F** | Kick, pick up or throw a ball, or board a train or cable car at its stop |
+| **Space** / **Esc** | Hop on land or hold for 2× train and cable car speed / leave the train only |
 
 Sound starts muted. Use the sound button to hear character voices, robot-voiced Numberblobs, and pet greetings. Speech voices depend on the browser's installed English voices; speech bubbles also work silently. Unselected Numberblocks wander on their own, while friends you leave on a scenic trail or underwater stay where you put them.
 

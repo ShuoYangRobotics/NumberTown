@@ -2,13 +2,14 @@
 import { CHARACTERS } from './character-data.js';
 
 const numbers = new Set(CHARACTERS.map(character => character.number));
+const maxSpan = Math.max(...numbers); // Even a single column of Seventy can reach a friend above it.
 const finite = Number.isFinite;
 const pairKey = (a, b) => `${Math.min(a, b)}:${Math.max(a, b)}`;
 const valid = player => player && numbers.has(player.number) && player.visible !== false && player.onFoot !== false
   && [player.x, player.y, player.z, player.radius, player.height].every(finite)
   && player.radius >= 0 && player.height > 0;
-const height = player => Math.max(.3, Math.min(64, player.height));
-const radius = player => Math.min(64, player.radius);
+const height = player => Math.max(.3, Math.min(maxSpan, player.height));
+const radius = player => Math.min(maxSpan, player.radius);
 
 /**
  * update(selected, others, time, {allowSpeech, periodic}) observes entries even

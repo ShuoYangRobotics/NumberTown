@@ -37,6 +37,14 @@ The supplied illustrations take priority for their colors and distinctive detail
 
 For the three characters missing from these images, supplementary appearance references were consulted: [Fifty-Four](https://numberblocks.fandom.com/wiki/Fifty-Four), [Fifty-Five](https://numberblocks.fandom.com/wiki/Fifty-Five), and [Fifty-Six](https://numberblocks.fandom.com/wiki/Fifty-Six). These support the grid-game bow tie, staircase hero mask, and rainbow-spiked mask respectively. The references include fan interpretations; NumberTown's larger playful transformations are game designs, not claims about official poses.
 
+## Sixty-One through Seventy
+
+- [Illustrated](61-70-illustrated.png)
+- [Lineup](61-70-lineup.png)
+- [Alternates](61-70-alternates.png)
+
+The lineup guides the main silhouettes. The other sheets show variations such as Sixty-Two’s calendar rings, Sixty-Three’s rainbow band and Sixty-Seven’s turrets. The game counts the colored cubes, including the accents, in every form.
+
 ## Earlier attachments no longer on disk
 
 - 01-05: `codex-clipboard-ba18e5d7-1545-4197-8d77-4c1205c7602f.png`

@@ -91,7 +91,7 @@ test('novelty, whispering, singing and robotic voices are never selected', () =>
 test('unknown English names fall back to the browser default rather than guessing at timbre', () => {
   for (const list of [[], null, {}, 'English', [voices[4]], [null, {}, { lang: 'en-US' }],
     [voice('Unknown Robot', 'en-US', true, { default: true })], [voice('English Meadow')]]) {
-    for (const number of [0, 16, 28, 40, 50, 51, 60]) assert.deepEqual(getVoiceProfile(number, list), getVoiceProfile(number));
+    for (const number of [0, 16, 28, 40, 50, 51, 60, 61, 66, 70]) assert.deepEqual(getVoiceProfile(number, list), getVoiceProfile(number));
   }
 });
 

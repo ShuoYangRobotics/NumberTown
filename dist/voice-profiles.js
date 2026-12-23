@@ -39,7 +39,7 @@ function naturalSpeaker(name, uri) {
 // six friends. These differences remain audible with just one installed voice,
 // without chipmunk pitches, slowed-down growls, or quiet volume tricks.
 const TIMBRES = Object.freeze([1.15, .93, 1.07, .98, 1.12, .90]);
-const PACES = Object.freeze([.97, 1.04, .91, 1.08, .94, 1.01, .90, 1.06, .99, .93, 1.03]);
+const PACES = Object.freeze([.97, 1.04, .91, 1.08, .94, 1.01, .90, 1.06, .99, .93, 1.03, .95]);
 const FEATURED_SETTINGS = Object.freeze({
   16: Object.freeze({ pitch: 1.08, rate: 1.02 }),
   28: Object.freeze({ pitch: 1.16, rate: .96 }),

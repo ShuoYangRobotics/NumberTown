@@ -1,3 +1,4 @@
+import { CABLE_OBSTACLES } from './cable-route.js';
 /** Rendering and walking share the immutable geographic plan. */
 import { WORLD, HILL, DECK, HILL_TRAIL, RIVER, BRIDGES, COAST, WATER_PLAY, MOUNTAINS, riverX, riverWidth } from './geography.js';
 import { mountainWalkHeight, isOnMountainRoute, SUMMIT_OBSTACLES } from './mountain-route.js';
@@ -72,7 +73,7 @@ export const TERRAIN_OBSTACLES = Object.freeze([
   ...water,
   { id: 'mountain-range', kind: 'mountain', x: (WORLD.minX??0)-100, z: RIVER.startZ - 40, w: WORLD.width-(WORLD.minX??0)+200, d: MOUNTAINS.maxZ - RIVER.startZ + 40,
     blocks: (x, z, radius) => z - radius < MOUNTAINS.maxZ && !isOnMountainRoute(x, z, radius) },
-  ...SUMMIT_OBSTACLES,
+  ...SUMMIT_OBSTACLES, ...CABLE_OBSTACLES,
   // The beach opens into the bay. Ordinary rectangle collisions keep the
   // whole footprint inside its sides and the offshore swimming boundary.
   { id: 'open-sea-west', kind: 'sea', x: -500, z: COAST.seaStart, w: WATER_PLAY.xMin + 500, d: WATER_PLAY.deepZ - COAST.seaStart },

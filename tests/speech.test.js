@@ -23,6 +23,8 @@ test('subtraction, addition, division, and chained equations use natural operato
   assert.equal(toSpokenMath('1+2+3+4+5=15.'), '1 plus 2 plus 3 plus 4 plus 5 equals 15.');
   assert.equal(toSpokenMath('12/3=4; 4*2=8!'), '12 divided by 3 equals 4; 4 times 2 equals 8!');
   assert.equal(toSpokenMath('2.5×4=10; .5+1.5=2.'), '2.5 times 4 equals 10; .5 plus 1.5 equals 2.');
+  assert.equal(toSpokenMath('4×4×4=64.'), '4 times 4 times 4 equals 64.');
+  assert.equal(toSpokenMath('11+12+13+14+15=65.'), '11 plus 12 plus 13 plus 14 plus 15 equals 65.');
   assert.equal(toSpokenMath('1,000-200=800'), '1,000 minus 200 equals 800');
 });
 
@@ -75,7 +77,7 @@ test('ordinary words, labels, hyphenated names, punctuation, and existing spoken
   assert.equal(toSpokenMath('Twenty-One: 22-1=21. Excited?'), 'Twenty-One: 22 minus 1 equals 21. Excited?');
 });
 
-test('every existing math fact for Zero through Thirty has speakable operators and unchanged display text', () => {
+test('every existing math fact for Zero through Seventy has speakable operators and unchanged display text', () => {
   let arithmetic = 0, prose = 0;
   for (const { number } of CHARACTERS) {
     const facts = getMathFacts(number), original = [...facts];

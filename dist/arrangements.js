@@ -20,6 +20,15 @@ function normalize(positions) {
 }
 function variant(original, positions, metadata, originalShape, styles = original.cells) {
   const normalized = normalize(positions);
+  if (original.number === 70 && styles === original.cells) {
+    // Keep each ten together. In a 10-by-7 sheet the bands run horizontally,
+    // while in a 2-by-5-by-7 prism each layer is a complete ten.
+    const axes = ['x', 'y', 'z'];
+    const sizes = axes.map(axis => Math.max(...normalized.map(cell => cell[axis])) + 1);
+    const axis = axes.find((_, i) => sizes[i] % 7 === 0) ?? axes[sizes.indexOf(Math.max(...sizes))];
+    normalized.sort((a, b) => a[axis] - b[axis] || a.y - b.y || a.x - b.x || a.z - b.z);
+    styles = [...original.cells].sort((a, b) => a.x - b.x);
+  }
   return freeze({ ...original, ...metadata, transformed: true,
     width: Math.max(...normalized.map(p => p.x)) + 1,
     height: Math.max(...normalized.map(p => p.y)) + 1,
@@ -94,8 +103,15 @@ function pixels(rows) {
 function prism(x, y, z, width, height, depth = 1) {
   return Array.from({ length: width * height * depth }, (_, i) => [x + i % width, y + Math.floor(i / width) % height, z + Math.floor(i / (width * height))]);
 }
+const asCell = ([x, y, z = 0]) => ({ x, y, z });
 function pairs(positions) { return positions.flatMap(([x, y, z = 0]) => [[-x, y, z], [x, y, z]]); }
 function diamond(number) {
+  // An extra flat ring would be wider than the mountain trail. Build a gem
+  // with a broad central slice and two smaller faces instead.
+  if (number >= 61) return [
+    ...diamond(41), ...diamond(13).map(cell => ({ ...cell, z: 1 })),
+    ...diamond(number - 54).map(cell => ({ ...cell, z: -1 })),
+  ];
   const cells = [{ x: 0, y: 0, z: 0 }];
   for (let radius = 1; cells.length < number; radius++) {
     for (let step = 0; step < radius && cells.length < number; step++) {
@@ -134,6 +150,7 @@ function puppy(number) {
     // Keep the widest silhouette one cube deep so it still fits the town's
     // existing wide paths. Larger puppies grow a back, ears, tail and muzzle.
     [-2, 5], [-1, 5], [0, 5], [1, 5], [-3, 6], [3, 8], [2, 8], [4, 9], [6, 4], [6, 6],
+    [2, 9], [5, 3], [1, 7], [1, 8], [-4, 7], [-3, 7], [-3, 2], [3, 2], [-4, 3], [4, 2],
   ]);
 }
 function castle(number) {
@@ -168,18 +185,25 @@ function sailboat(number) {
   const leftSail = [3, 2, 1].flatMap((width, row) => prism(-width, row + 4, 0, width, 1));
   return sculpted(number, [...hull, ...mast, ...rightSail, ...leftSail, [1, 9]], [
     [1, 3], [-1, 3], [2, 3], [-2, 3], [3, 3], [-3, 3], [4, 3], [2, 9], [1, 8],
+    [-4, 3], [-4, 4], [-3, 5], [-2, 6], [-1, 7], [2, 7], [3, 6], [4, 5], [3, 9], [2, 8],
   ]);
 }
 function snail(number) {
   return sculpted(number, pixels([
     '..###...#.#', '.#####..#.#', '.##.##..###', '.##.###.###', '.######.##.', '##########.', '.######....',
-  ]), [[2, 0], [3, 0], [4, 0], [5, 1], [5, 2], [-5, 2], [-5, 3], [1, 5], [0, 6]]);
+  ]), [
+    [2, 0], [3, 0], [4, 0], [5, 1], [5, 2], [-5, 2], [-5, 3], [1, 5], [0, 6],
+    [2, 2], [2, 3], [-5, 0], [5, 0], [1, 4], [-5, 4], [-4, 6], [1, 6], [-2, 7], [-1, 7],
+  ]);
 }
 function dinosaur(number) {
   return sculpted(number, pixels([
     '......####.', '.......####', '.......##..', '......###..', '.....####..',
     '..#######..', '.########..', '#########..', '...##.##...', '..###.###..',
-  ]), [[-5, 3], [-4, 4], [-4, 5], [-3, 5], [-2, 5], [-1, 5], [1, 7], [1, 8], [5, 9]]);
+  ]), [
+    [-5, 3], [-4, 4], [-4, 5], [-3, 5], [-2, 5], [-1, 5], [1, 7], [1, 8], [5, 9],
+    [2, 10], [4, 10], [-2, 6], [0, 6], [4, 3], [4, 4], [-5, 4], [-3, 1], [3, 1], [-4, 6],
+  ]);
 }
 function archedGateway(number) {
   const pillars = [0, 5].flatMap(x => prism(x, 0, 0, 2, 4, 2));
@@ -192,6 +216,86 @@ const LARGE_FUNNY_SHAPES = freeze([
   ['sailboat', 'Sailing boat', sailboat], ['snail', 'Garden snail', snail],
   ['dinosaur', 'Long-neck dinosaur', dinosaur], ['arched-gateway', 'Arched gateway', archedGateway],
 ].map(freeze));
+
+// The heart has two separate lobes. The train keeps its open cab and three
+// pairs of wheels as the rear chassis grows from 61 through 70 cubes.
+function heart(number) {
+  return sculpted(number, pixels([
+    '..##...##..', '.####.####.', '###########', '###########', '###########',
+    '..#######..', '...#####...', '....###....', '.....#.....',
+  ]), [...pairs([[4, 8], [5, 7], [4, 3], [3, 2]]), [0, 7]]);
+}
+function toyTrain(number) {
+  const side = pixels(['.##...####', '.##...#..#', '.##...#..#', '.#########', '##########', '##########', '.##.##.##.']);
+  const chassis = [...prism(-5, 1, -1, 10, 1), [-5, 2, -1], [4, 2, -1]];
+  return sculpted(number, [...side, ...chassis], [
+    ...[-4, -3, -1, 0, 2, 3].map(x => [x, 0, -1]), ...prism(-4, 2, -1, 3, 1),
+  ]);
+}
+
+// Order the positions to match tensStyles: sixty purple cubes, then the ones.
+// The same colored cubes can form a face, a stripe or the top of a staircase.
+function highlightsLast(cells, accent) {
+  return cells.sort((a, b) => Number(accent(a)) - Number(accent(b)) || a.y - b.y || a.x - b.x);
+}
+
+function addSixtiesShapes(original, addShape) {
+  const n = original.number;
+  const illustrated = (id, label, cells, accent) =>
+    addShape(id, id, label, highlightsLast(cells, accent), { family: 'funny' }, tensStyles(original));
+  if (n === 61) illustrated('heart', 'Red-centered heart', heart(n), c => c.x === 0 && c.y === 5);
+  else addShape('heart', 'heart', 'Heart', heart(n), { family: 'funny' });
+  addShape('toy-train', 'toy-train', 'Toy train', toyTrain(n), { family: 'funny' });
+
+  if (n === 62) {
+    // Each page is 4 × 7 plus its half of the six-block spine: 31 + 31.
+    const pages = [...prism(0, 0, 0, 4, 7), ...prism(6, 0, 0, 4, 7), ...prism(4, 2, 0, 2, 3)];
+    illustrated('open-book', 'Two pages of 31', pages.map(asCell), c => c.y === 4 && (c.x === 4 || c.x === 5));
+  }
+  if (n === 63) {
+    const arch = pixels([
+      '....###....', '...#####...', '..#######..', '.#########.', '###########',
+      '####...####', '####...####', '###.....###', '###.....###',
+    ]);
+    illustrated('rainbow-arch', 'Golden arch', arch.map(asCell), c => c.y === 8);
+  }
+  if (n === 64) {
+    const cube = prism(0, 0, 0, 4, 4, 4).map(asCell);
+    const green = c => c.z === 3 && (c.x === 1 || c.x === 2) && (c.y === 1 || c.y === 2);
+    addShape('4x4x4', 'cuboid', '4 by 4 by 4 cube', highlightsLast(cube, green), {}, tensStyles(original));
+  }
+  if (n === 66) {
+    addShape('stairs-up', 'stairs', 'Eleven steps', highlightsLast(stairs(n), c => c.y >= 8), {}, tensStyles(original));
+  }
+  if (n === 67) {
+    const towers = [0, 2, 4, 6].map(x => ({ x, y: 9, z: 0 }));
+    illustrated('rainbow-turrets', 'Rainbow battlements', [...rectangleCells(7, 9), ...towers], c => c.x === 3 && c.y >= 1 && c.y <= 7);
+  }
+  if (n === 68) {
+    const tabs = [0, 9].flatMap(y => [3, 4].map(x => ({ x, y, z: 0 })));
+    const middle = rectangleCells(8, 8).map(c => ({ ...c, y: c.y + 1 }));
+    illustrated('pink-cross', 'Pink sash', [...middle, ...tabs], c => c.x >= 2 && c.x <= 5 && (c.y === 5 || c.y === 6));
+  }
+  if (n === 69) {
+    const octagon = rowCells([5, 7, 9, 9, 9, 9, 9, 7, 5], true);
+    illustrated('octagon', 'Silver-centered octagon', octagon, c => Math.abs(c.x - 4) < 2 && Math.abs(c.y - 4) < 2);
+  }
+  if (n === 70) {
+    const arch = pixels([
+      '...####...', '..######..', '.########.', '##########', '##########', '####..####',
+      '###....###', '###....###', '###....###', '###....###',
+    ]);
+    // Work in symmetric pairs from the crown down to the feet.
+    const rows = arch.map(asCell).sort((a, b) => b.y - a.y || Math.abs(b.x + .5) - Math.abs(a.x + .5));
+    const bands = [...original.cells].sort((a, b) => a.x - b.x);
+    addShape('rainbow-arch', 'rainbow-arch', 'Rainbow arch', rows, { family: 'funny' }, bands);
+  }
+}
+
+const firstTransformation = {
+  61: 'heart', 62: 'open-book', 63: 'rainbow-arch', 64: '4x4x4', 65: 'tens-side',
+  66: 'stairs-up', 67: 'rainbow-turrets', 68: 'pink-cross', 69: 'octagon', 70: 'rainbow-arch',
+};
 
 function factorCuboids(number) {
   const cuboids = [];
@@ -211,17 +315,18 @@ function tensStyles(original) {
   for (const cell of original.cells) counts.set(cell.color, (counts.get(cell.color) ?? 0) + 1);
   const bodyColor = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
   const body = original.cells.filter(cell => cell.color === bodyColor);
-  // Eleven through Fifty-Nine use one tens body color,
+  // Eleven through Sixty-Nine use one tens body color,
   // even when the bright last-digit cubes begin in a stripe or a frame.
   if (body.length !== original.number - original.number % 10) return original.cells;
   return [...body, ...original.cells.filter(cell => cell.color !== bodyColor)];
 }
 function tensShape(number, placement, alternate = false) {
   const tens = Math.floor(number / 10), ones = number % 10;
-  const tallFifty = number >= 51 && number <= 59 && placement === 'side';
-  const width = tallFifty ? 5 : tens * 2, height = tallFifty ? 10 : 5;
+  const tallBody = number >= 51 && placement === 'side';
+  const width = tallBody ? tens : tens === 6 ? 10 : tens * 2;
+  const height = tens * 10 / width;
   const body = rectangleCells(width, height);
-  const onesWidth = tallFifty ? 1 : number === 58 && placement === 'top' ? 8 : Math.ceil(Math.sqrt(ones));
+  const onesWidth = tallBody ? 1 : number === 58 && placement === 'top' ? 8 : Math.ceil(Math.sqrt(ones));
   // A slight offset keeps a two- or four-block cap visibly separate from the
   // factor rectangles already in the cycle, while remaining face-connected.
   let ox = placement === 'top' ? Math.floor((width - onesWidth) / 2) : width;
@@ -308,6 +413,8 @@ export function getCharacterArrangements(number) {
   function addShape(formId, shapeKind, label, positions, metadata = {}, styles) {
     return add(variant(original, positions, { formId, shapeKind, label, ...metadata }, first.originalShape, styles));
   }
+  const featured = firstTransformation[original.number];
+  if (featured) addSixtiesShapes(original, addShape);
   if (original.number > 30) for (const [kind, label, generate] of FUNNY_SHAPES) {
     addShape(kind, kind, label, generate(original.number), { family: 'funny' });
   }
@@ -316,7 +423,7 @@ export function getCharacterArrangements(number) {
       addShape(kind, kind, label, generate(original.number), { family: 'funny' });
     }
     for (const { width, height, depth } of factorCuboids(original.number)) {
-      const positions = prism(0, 0, 0, width, height, depth).map(([x, y, z]) => ({ x, y, z }));
+      const positions = prism(0, 0, 0, width, height, depth).map(asCell);
       addShape(`${width}x${height}x${depth}`, 'cuboid', `${width} by ${height} by ${depth} cuboid`, positions);
     }
     if (original.number === 51) {
@@ -348,6 +455,10 @@ export function getCharacterArrangements(number) {
     // Skip coincident geometry, including an occasional small random L that is
     // already a stair. The same sampled form returns on every trip around T.
     for (let attempt = 0; attempt < 64; attempt++) if (add(createCrazyArrangement(count, `cycle-${attempt}`))) break;
+  }
+  if (featured) {
+    const index = forms.findIndex(form => form.formId === featured);
+    if (index > 1) forms.splice(1, 0, forms.splice(index, 1)[0]);
   }
   const frozen = freeze(forms); arrangements.set(original.number, frozen); return frozen;
 }

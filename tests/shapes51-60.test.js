@@ -38,8 +38,8 @@ function exactConnectedShape(form, original) {
   assert.equal(unvisited.size, 0, `${context}: floating cubes or diagonal-only connections`);
 }
 
-test('all sixty-one characters retain exact cubes, colors, dimensions and connected arrangements', () => {
-  assert.deepEqual(CHARACTERS.map(character => character.number), Array.from({ length: 61 }, (_, number) => number));
+test('all seventy-one characters retain exact cubes, colors, dimensions and connected arrangements', () => {
+  assert.deepEqual(CHARACTERS.map(character => character.number), Array.from({ length: 71 }, (_, number) => number));
   for (const original of CHARACTERS) {
     const forms = getCharacterArrangements(original.number);
     assert.equal(getCharacterArrangements(original.number), forms);
@@ -163,7 +163,7 @@ test('reference alternatives place the colored ones outside a fifty-cube cyan bo
   }
 });
 
-test('seeded crazy transformations preserve all 61 identities and vary across seeds', () => {
+test('seeded crazy transformations preserve all 71 identities and vary across seeds', () => {
   for (const original of CHARACTERS) {
     const geometries = new Set();
     for (let seed = 0; seed < 12; seed++) {

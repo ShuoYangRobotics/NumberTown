@@ -76,3 +76,16 @@
 
 /* Only the nearby speaking resident gets a temporary bubble. */
 .blob-speech{max-width:280px;min-width:150px;background:#eefbfa;border-color:#9cd4cf;font-size:13px;line-height:1.5;z-index:3}.blob-speech::after{background:#eefbfa}.blob-speech .speaker{color:#347f7a}
+
+/* Mountain trips share the activity strip with the town's other destinations. */
+#cable-actions {display:flex;gap:5px}
+#board-cable {background:#2b7976;color:#fff;border-color:#2b7976;font-weight:700}
+#board-cable kbd {background:#ffffff2b;color:#fff}
+.activity:has(#cable-actions:not([hidden])) {max-width:min(730px,calc(100% - 48px))}
+#game.riding .friends-panel,#game.riding .friend-info,#game.riding .destinations,#game.riding .touch-controls {display:none}
+#game.riding .activity {bottom:calc(28px + env(safe-area-inset-bottom));padding-bottom:17px;max-width:calc(100% - 32px)}
+#game.riding #trail-progress::-webkit-progress-value {background:#2b8f92}
+@media (max-width:700px) {
+  #cable-actions {flex-direction:column}
+  .activity:has(#cable-actions:not([hidden])) {max-width:calc(100% - 24px);padding:8px;gap:6px}
+}

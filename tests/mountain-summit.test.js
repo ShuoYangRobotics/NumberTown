@@ -131,7 +131,7 @@ test('ascent is continuous with a walkable grade and meets both ground and deck 
 });
 
 test('all original footprints can walk the complete route and the widest funny form can return', () => {
-  assert.equal(CHARACTERS.length, 61);
+  assert.equal(CHARACTERS.length, 71);
   const route = samples(.16);
   const footprints = CHARACTERS.map(character => ({ name: character.name, radius: getCharacterMetrics(character.number).radius }));
   footprints.push({ name: 'Conservative widest footprint', radius: widest });

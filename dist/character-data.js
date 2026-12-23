@@ -10,6 +10,9 @@ const FORTY = '#b0ed91';
 const FORTY_EDGE = '#69b95b';
 const FIFTY = '#9be4eb';
 const FIFTY_EDGE = '#529ea8';
+const SIXTY = '#a56be8';
+const SIXTY_EDGE = '#7946b5';
+const SEVENTY_STRIPES = ['#ff8989','#ffc27a','#fff382','#9de879','#76e1ed','#ac81ed','#cf96e6'];
 
 function grid(columns, rows, color, outline) {
   return Array.from({ length: columns * rows }, (_, index) => {
@@ -142,7 +145,32 @@ export const CHARACTERS = Object.freeze([
     ...grid(5,10,FIFTY,FIFTY_EDGE),...grid(5,1,'#a8acab','#737d7d').map(cell=>({...cell,y:10})),
     ...[0,4].flatMap(x=>[11,12].map(y=>({x,y,color:x===0?'#b9bdbc':'#747c7c',outline:'#737d7d'}))),
   ]),
-  character(60, 'Sixty', '#a56be8', '#6d35a6', 'Six purple tens with bright red eyelashes and a warm pink smile.', grid(6,10,'#a56be8','#7946b5')),
+  character(60, 'Sixty', SIXTY, '#6d35a6', 'Six purple tens with bright red eyelashes and a warm pink smile.', grid(6,10,SIXTY,SIXTY_EDGE)),
+  character(61, 'Sixty-One', SIXTY, '#542b94', 'A purple diamond with one bright red heart at the center.',
+    grid(11,11,(x,y)=>x===5&&y===5?'#f43f4c':SIXTY,SIXTY_EDGE)
+      .filter(({x,y})=>Math.abs(x-5)+Math.abs(y-5)<=5)),
+  character(62, 'Sixty-Two', SIXTY, '#472b79', 'A calendar friend with two orange blocks on top and a plan for every day.', [
+    ...grid(6,10,SIXTY,SIXTY_EDGE),
+    ...[2,3].map(x=>({x,y:10,color:'#ff992a',outline:'#cd691f'})),
+  ]),
+  character(63, 'Sixty-Three', SIXTY, '#805329', 'Seven blocks across, nine high, and a rainbow under a silver hat.',
+    grid(7,9,(x,y)=>y===4&&x>=2&&x<=4?'#ffe438':SIXTY,SIXTY_EDGE)),
+  character(64, 'Sixty-Four', SIXTY, '#4d357d', 'Eight by eight makes a square. Can you turn me into a cube?',
+    grid(8,8,(x,y)=>[3,4].includes(x)&&[3,4].includes(y)?'#72cc43':SIXTY,SIXTY_EDGE)),
+  character(65, 'Sixty-Five', SIXTY, '#22718a', 'Five steps up to a tiny hat, with five blue blocks on the tallest step.',
+    grid(5,15,(x,y)=>x===4&&y>=10?'#38cce4':SIXTY,SIXTY_EDGE).filter(({x,y})=>y<11+x)),
+  character(66, 'Sixty-Six', SIXTY, '#53348e', 'A masked hero with six dark purple blocks across the top.',
+    grid(6,11,(_,y)=>y===10?'#592aa0':SIXTY,SIXTY_EDGE)),
+  character(67, 'Sixty-Seven', SIXTY, '#784431', 'A cowboy with a seven-color rainbow riding alongside six tens.', [
+    ...grid(6,10,SIXTY,SIXTY_EDGE),
+    ...RAINBOW.map((color,y)=>({x:6,y,color,outline:SIXTY_EDGE})),
+  ]),
+  character(68, 'Sixty-Eight', SIXTY, '#4b388e', 'Seventeen rows of four with two bright pink rows at the top.',
+    grid(4,17,(_,y)=>y>=15?'#ed4599':SIXTY,SIXTY_EDGE)),
+  character(69, 'Sixty-Nine', SIXTY, '#474052', 'Two bow ties and a three-by-three silver square between two thirties.',
+    grid(3,23,(_,y)=>y>=10&&y<=12?['#b0b4bb','#c0c4cb','#ced1d6'][y-10]:SIXTY,SIXTY_EDGE)),
+  character(70, 'Seventy', '#76e1ed', '#7853a2', 'Seven colorful towers of ten and a crown to match.',
+    grid(7,10,x=>SEVENTY_STRIPES[x]).map(cell=>({...cell,outline:RAINBOW[cell.x]}))),
 ]);
 const CHARACTERS_BY_NUMBER = new Map(CHARACTERS.map(character => [character.number, character]));
 

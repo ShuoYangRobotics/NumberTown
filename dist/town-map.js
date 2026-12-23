@@ -4,7 +4,8 @@ import {WATER_PLAY_BUOYS,UNDERWATER_LANDMARK} from './terrain-data.js';
 import {FIELD} from './football.js';
 import {PARK} from './park.js';
 import {TRAIN_PARK_OFFSET} from './train-park.js';
-import {MOUNTAIN_TRAIL,SUMMIT_DECK} from './mountain-route.js';
+import {BASE_STATION,TOP_STATION,SKY_DECK} from './cable-route.js';
+import {MOUNTAIN_TRAIL,MID_DECK,SUMMIT_DECK} from './mountain-route.js';
 import {MAP_MAX_ZOOM,fitMapView,clampMapView,zoomMapView,centerMapView,resizeMapView,visibleMapLabels} from './map-view.js';
 
 /** A true plan of the playable geography, built from the world data. */
@@ -16,13 +17,20 @@ export function mountTownMap(container,places,onVisit){
   const riverPath=riverPoints.map(([z,x,w],i)=>`${i?'L':'M'}${x-w} ${z}`).join(' ')+riverPoints.slice().reverse().map(([z,x,w])=>`L${x+w} ${z}`).join(' ')+'Z';
   const cabinDots=Array.from({length:PARK.cabinCount},(_,i)=>{const a=i/PARK.cabinCount*Math.PI*2;return `<circle cx="${PARK.x+Math.sin(a)*16}" cy="${PARK.z+Math.cos(a)*16}" r="2.1" fill="${['#e7a277','#94bba8','#bd9abd'][i%3]}"/>`;}).join('');
   const ridges=Array.from({length:Math.ceil((WORLD.width-WORLD.minX)/50)},(_,i)=>{const x=WORLD.minX+10+i*50;if(Math.abs(x-240)<30)return '';return `<path d="M${x-37} 66L${x} ${-66+i%3*8}L${x+37} 66Z" fill="${i%2?'#9caeb1':'#b0bfc0'}"/><path d="M${x-8} ${-42+i%3*8}L${x} ${-66+i%3*8}L${x+8} ${-42+i%3*8}L${x+2} ${-46+i%3*8}L${x-3} ${-39+i%3*8}Z" fill="#eff3e8"/>`;}).join('');
+  const highPeaks=Array.from({length:13},(_,i)=>{
+    const x=WORLD.minX+50+i*105,z=-420-(i*73%190);
+    return `<g transform="translate(${x} ${z})"><path d="M-135 275L0 0 135 275Z" fill="${i%2?'#95acb4':'#849faf'}"/><path d="M0 0L135 275H45Z" fill="#708d9b"/><path d="M-51 105L0 0 52 105 13 78 -10 104 -24 81Z" fill="#f6f8ee"/></g>`;
+  }).join('');
+  const decks=[[MID_DECK,'105 m'],[SUMMIT_DECK,'300 m'],[SKY_DECK,'SKY DECK · 1,000 m']].map(([d,label])=>
+    `<rect x="${d.x-d.width/2}" y="${d.z-d.depth/2}" width="${d.width}" height="${d.depth}" rx="4" fill="#deb37d" stroke="#fff7d7" stroke-width="3"/>
+    <text x="${d.x}" y="${d.z-d.depth/2}" data-screen-offset="-6" data-map-priority="5">${label}</text>`).join('');
   const bridgePaths=BRIDGES.map(b=>`<path d="M${b.x-b.span/2} ${b.z}h${b.span}" stroke="#bd9668" stroke-width="${b.width}"/><path d="M${b.x-b.span/2} ${b.z}h${b.span}" stroke="#ead1a1" stroke-width="${b.width-3}"/>`).join('');
   const cube=['#ed7268','#f0c95d','#79b8a2','#f3ebd4','#78a3c9','#e9a867','#7fa8c9','#e9aa62','#e77d76'].map((c,i)=>`<rect x="${SQUARE.x-6+(i%3)*4}" y="${SQUARE.z-6+Math.floor(i/3)*4}" width="3.6" height="3.6" rx=".4" fill="${c}"/>`).join('');
   container.innerHTML=`<div class="map-tools" aria-label="Map controls">
     <div class="map-zoom"><button type="button" data-map="out" aria-label="Zoom out map">−</button><output class="map-scale" aria-label="Map zoom">100%</output><button type="button" data-map="in" aria-label="Zoom in map">+</button></div>
     <button type="button" data-map="fit">Fit entire map</button><button type="button" data-map="follow" aria-pressed="false">Follow me</button>
     <span class="map-key"><span class="map-dot"></span> You are here</span>
-  </div><div class="map-layout"><div class="map-viewport" tabindex="0" role="group" aria-label="Interactive town map" aria-describedby="map-instructions"><svg viewBox="${WORLD.minX} ${WORLD.minZ} ${WORLD.width-WORLD.minX} ${WORLD.depth-WORLD.minZ}" role="img" aria-label="NumberTown: sixty-five west-bank houses and twenty west-bank stores, twenty-five east-bank houses and ten east-bank stores, three river bridges, eastern park and football, a winding path to a northern summit deck, an eastern train park with four landscapes, and a large southern bay with a sloping sandy seabed and an underwater garden.">
+  </div><div class="map-layout"><div class="map-viewport" tabindex="0" role="group" aria-label="Interactive town map" aria-describedby="map-instructions"><svg viewBox="${WORLD.minX} ${WORLD.minZ} ${WORLD.width-WORLD.minX} ${WORLD.depth-WORLD.minZ}" role="img" aria-label="NumberTown: sixty-five west-bank houses and twenty west-bank stores, twenty-five east-bank houses and ten east-bank stores, three river bridges, eastern park and football, a path to 105 and 300 metre decks, cable cars to a 1,000 metre sky deck, an eastern train park with four landscapes, and a large southern bay with a sloping sandy seabed and an underwater garden.">
     <defs><linearGradient id="bay-depth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4e5c9"/><stop offset=".46" stop-color="#8accc7"/><stop offset="1" stop-color="#65b6bd"/></linearGradient></defs>
     <rect x="${WORLD.minX}" y="${WORLD.minZ}" width="${WORLD.width-WORLD.minX}" height="${WORLD.depth-WORLD.minZ}" rx="8" fill="#dce6c9"/>
     <rect x="${WORLD.minX}" y="${COAST.beachStart}" width="${WORLD.width-WORLD.minX}" height="${WORLD.depth-COAST.beachStart}" fill="#efdeb0"/>
@@ -47,11 +55,15 @@ export function mountTownMap(container,places,onVisit){
     <path d="M${HILL_TRAIL.map(p=>p.join(' ')).join('L')}" fill="none" stroke="#f4e5c1" stroke-width="4"/>
     <rect x="${DECK.x-DECK.width/2}" y="${DECK.z-DECK.depth/2}" width="${DECK.width}" height="${DECK.depth}" fill="#c6a16e" stroke="#faf0d0"/>
     <text x="${HILL.x}" y="${HILL.z+25}">SEA-VIEW HILL</text>
-    ${ridges}
+    <rect x="${WORLD.minX}" y="${WORLD.minZ}" width="${WORLD.width-WORLD.minX}" height="${66-WORLD.minZ}" fill="#b7cbd0"/>
+    ${highPeaks}${ridges}
     <path d="M${MOUNTAIN_TRAIL.map(p=>`${p.x.toFixed(2)} ${p.z.toFixed(2)}`).join('L')}" fill="none" stroke="#586f70" stroke-width="10.5" stroke-linejoin="round"/>
     <path d="M${MOUNTAIN_TRAIL.map(p=>`${p.x.toFixed(2)} ${p.z.toFixed(2)}`).join('L')}" fill="none" stroke="#f8e6bc" stroke-width="7" stroke-linejoin="round"/>
-    <rect x="${SUMMIT_DECK.x-SUMMIT_DECK.width/2}" y="${SUMMIT_DECK.z-SUMMIT_DECK.depth/2}" width="${SUMMIT_DECK.width}" height="${SUMMIT_DECK.depth}" rx="1" fill="#c9a06e" stroke="#fff7d7" stroke-width="1.5"/>
-    <text x="${SUMMIT_DECK.x}" y="${SUMMIT_DECK.z-14}" data-map-priority="3" style="fill:#354f45;font-weight:800">SUMMIT DECK</text>
+    ${decks}
+    <path d="M${BASE_STATION.x} ${BASE_STATION.z}V${TOP_STATION.z}" stroke="#fdf6de" stroke-width="10"/>
+    <path d="M${BASE_STATION.x} ${BASE_STATION.z}V${TOP_STATION.z}" stroke="#a94642" stroke-width="5" stroke-dasharray="10 6"/>
+    ${[BASE_STATION,TOP_STATION].map(p=>`<circle cx="${p.x}" cy="${p.z}" r="13" fill="#c95148" stroke="#fff9e9" stroke-width="4"/>`).join('')}
+    <text x="${BASE_STATION.x-25}" y="${BASE_STATION.z-28}" data-map-priority="4">CABLE CAR</text>
     <path d="${riverPath}" fill="#85bdca"/>
     ${bridgePaths}
     <g transform="translate(${TRAIN_PARK_OFFSET.x} ${TRAIN_PARK_OFFSET.z})"><rect x="450" y="78" width="370" height="275" rx="16" fill="#d5dec1" stroke="#fcf6dc" stroke-width="3"/>
@@ -68,7 +80,7 @@ export function mountTownMap(container,places,onVisit){
     <text class="map-area" x="343" y="74" data-screen-offset="-16" data-map-priority="3">EAST BANK</text>
     <text x="-115" y="74" data-map-priority="2">WEST MARKET</text>
     <text x="515" y="74" data-map-priority="2">EAST MARKET</text>
-    <text x="340" y="-49">HIGH MOUNTAINS</text>
+    <text x="638" y="-248" class="map-area">NORTHERN RANGE</text>
     <text x="220" y="389">LONG BEACH</text><text x="${(WATER_PLAY.xMin+WATER_PLAY.xMax)/2}" y="421">WATER PLAY</text>
     <text x="${UNDERWATER_LANDMARK.x}" y="${UNDERWATER_LANDMARK.z}" data-map-priority="3">UNDERWATER GARDEN</text>
     <text x="${UNDERWATER_LANDMARK.x}" y="${UNDERWATER_LANDMARK.z}" data-screen-offset="16" data-map-priority="-1">${WATER_PLAY.maxDepth} BLOCKS DEEP</text><text class="map-sea" x="316" y="575">THE SOUTHERN SEA</text>
@@ -76,8 +88,8 @@ export function mountTownMap(container,places,onVisit){
   </svg><span class="map-compass" aria-hidden="true">↑ N</span></div>
     <aside class="map-destinations" aria-label="Places to visit"><h3>Where shall we go?</h3><button type="button" class="map-places-toggle" aria-expanded="false" aria-controls="map-places-list">Places to visit <span aria-hidden="true">⌄</span></button><p>Choose a place to travel there.</p><div class="map-places" id="map-places-list"></div></aside>
   </div><p id="map-instructions" class="map-instructions">Drag to explore · Scroll to zoom · Focus the map and use arrow keys to move, + / − to zoom, or 0 to fit.</p>`;
-  for(const place of places.filter(p=>p.id!=='lookout')){
-    const button=document.createElement('button');button.type='button';button.textContent=place.name;
+  for(const place of places.filter(p=>!['lookout','sky-deck'].includes(p.id))){
+    const button=document.createElement('button');button.type='button';button.textContent=place.id==='summit'?'300 m lookout':place.id==='cable-base'?'Cable car · Valley station':place.name;
     button.addEventListener('click',()=>onVisit(place));container.querySelector('.map-places').append(button);
   }
   const svg=container.querySelector('svg'),viewport=container.querySelector('.map-viewport');

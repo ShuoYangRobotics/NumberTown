@@ -29,7 +29,10 @@ Paths below are relative to the repository root.
 | `dist/world3d.js` | Town geometry, spinning cube statue, pond, vegetation, and furniture |
 | `dist/terrain-data.js`, `dist/terrain.js` | Walking heights and collision data; river, bridges, hill, beach, and sea rendering |
 | `dist/mountain-route.js` | Summit route, elevations, boundaries, landmarks, and progress |
-| `dist/mountain-summit.js` | Mountain surfaces, paving, summit deck, and scenery |
+| `dist/mountain-summit.js` | Paved mountain path, railings, 105 m terrace and 300 m lookout |
+| `dist/mountain-walk.js` | Guided walking with a stop at the terrace in both directions |
+| `dist/cable-route.js` | Alpine terrain, station footprints, passenger placement and paired cabin motion |
+| `dist/cable-car.js` | Station roofs, suspended cabins, cable geometry and 1,000 m sky deck |
 | `dist/park.js` | Ferris wheel, upright cabins, and park scenery |
 | `dist/football.js` | Pitch and ball geometry, kicks, dribbling, physics, scoring, and reset |
 | `dist/water-ball.js` | Beach ball geometry, pickup, carrying, throw arcs, buoyancy, shoreward current, and sand drag |
@@ -61,9 +64,9 @@ Paths below are relative to the repository root.
 
 ## Working with game data
 
-World coordinates use **+x east, +z south, and y up**. The world is 1,360 units wide, from x = −320 to 1040; z runs from −90 to 690, making its full north–south span 780 units. Shared geographic data drives rendering, collision boundaries, and the map. Keep these representations aligned when changing a place. The town island ends at the coastline; the bay has its own sloping sand geometry and a transparent water surface. The seabed uses the same height function as walking and wildlife, reaching −18 beyond the 120-unit descent.
+World coordinates use **+x east, +z south, and y up**. The world is 1,360 units wide, from x = −320 to 1040; z runs from −760 to 690, making its full north–south span 1,450 units. Shared geographic data drives rendering, collision boundaries, and the map. Keep these representations aligned when changing a place. The town island ends at the coastline; the bay has its own sloping sand geometry and a transparent water surface. The seabed uses the same height function as walking and wildlife, reaching −18 beyond the 120-unit descent.
 
-Characters are identified by their **number**, from 0 through 60. The cast has 61 entries, so its length is not its highest number. Zero has no occupied cube cells but has finite display and navigation dimensions. One through Sixty have exactly their number of unit cubes.
+Characters are identified by their **number**, from 0 through 70. The cast has 71 entries, so its length is not its highest number. Zero has no occupied cube cells but has finite display and navigation dimensions. One through Seventy have exactly their number of unit cubes.
 
 Arrangement changes preserve number identity, exact cube count and the color/outline multiset. Every arrangement uses unique integer grid cells connected through cube faces. `createCrazyArrangement(number, seed)` generates a deterministic bounded random form; Shift + T supplies a fresh seed. Shape metadata labels irregular bodies without treating their bounding rectangle as a filled body. Arrangement changes preserve number identity and cube colors. Use the current definition for geometry, collision size, and shape-specific speech. Math facts distinguish a number property, such as 27 being a cube number, from the shape currently being shown. The game limits number dialogue to the selected character; nearby cats and dogs have their own brief greeting bubbles and calls. Pet and number movement share dynamic collision avoidance without adding moving pets to cached static navigation grids. Animal encounters share the same speech pipeline, with global and per-species cooldowns. Swimming stores the absolute feet height in `swimY`; camera, carrying, immersion and character rendering all use that height. Empty trains never advance their motion clock. Switching characters and fast travel disembark before changing the active friend or position.
 
@@ -99,9 +102,9 @@ For interface or rendering changes, check the affected behavior in the browser a
 
 See the [playing guide](PLAYING.md) for the expected controls and activities.
 
-The current geographic bounds are x = −320 to 1040, z = −90 to 690. `WORLD.width` remains the east boundary; use `WORLD.width - WORLD.minX` for the horizontal span. Houses/stores are generated in `world-data.js`, and each bank’s counts appear in `?debug=1` diagnostics. The train park’s authored scenery is offset through `TRAIN_PARK_OFFSET`, while all public coordinates and physics use world space.
+The current geographic bounds are x = −320 to 1040, z = −760 to 690. `WORLD.width` remains the east boundary; use `WORLD.width - WORLD.minX` for the horizontal span. Houses/stores are generated in `world-data.js`, and each bank’s counts appear in `?debug=1` diagnostics. The train park’s authored scenery is offset through `TRAIN_PARK_OFFSET`, while all public coordinates and physics use world space.
 
-Number encounters use body-edge distance and vertical separation. Only the active visible character speaks, with a shared 12-second quiet interval, a 45-second unordered-pair cooldown, and alternating solo/nearby math. Named voices must be recognized natural English voices; browser-default English is the fallback. Speaker identities are deduplicated across quality variants, preferring premium/enhanced local voices. Each of the 61 characters has a stable pitch/pace combination, within pitch 0.90–1.16 and rate 0.90–1.08, at full volume. Adjacent profiles contrast even with one installed voice.
+Number encounters use body-edge distance and vertical separation. Only the active visible character speaks, with a shared 12-second quiet interval, a 45-second unordered-pair cooldown, and alternating solo/nearby math. Named voices must be recognized natural English voices; browser-default English is the fallback. Speaker identities are deduplicated across quality variants, preferring premium/enhanced local voices. Each of the 71 characters has a stable pitch/pace combination, within pitch 0.90–1.16 and rate 0.90–1.08, at full volume. Adjacent profiles contrast even with one installed voice.
 
 Dog greetings use `dist/assets/audio/dog-bark.wav`, a bundled recording decoded once when sound is enabled. A pending greeting is canceled if sound is muted, the friend changes, or another pet call replaces it. The debug panel shows `pets.audio.bark` (`idle`, `loading`, `ready`, or `unavailable`) and pending/playing state. Fetch or decoding failure leaves the game and cat calls working.
 

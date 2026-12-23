@@ -501,6 +501,86 @@ const PERSONAL = {
     sleepy: ['Sixty sleepy blocks are ready for a cozy rest.'],
     sad: ['Even sixty blocks can enjoy a quiet moment with a friend.'],
   },
+  61: {
+    happy: ['Sixty-One here! Can you find my one red block?', 'I can make a diamond with a red heart!', 'Sixty-One loves a good game of I Spy.'],
+    excited: ['Six tens and one red spark! Let’s go!'],
+    curious: ['How many rows would you count across my diamond?'],
+    surprised: ['Oh! My little red heart skipped a beat!'],
+    sleepy: ['Sixty-One more seconds under the blanket, please.'],
+    sad: ['My red heart could use a hug today.'],
+  },
+  62: {
+    happy: ['I’m Sixty-Two! Let’s pick a day for a picnic.', 'My calendar has room for a play date!', 'Two months of thirty-one days make sixty-two days!'],
+    excited: ['Mark the calendar! Today is adventure day!'],
+    curious: ['Which two months make sixty-two days together?'],
+    surprised: ['Oh! Is it already time to turn the calendar page?'],
+    sleepy: ['Tomorrow can wait. This calendar is closing for the night.'],
+    sad: ['Could we put a day with friends on my calendar?'],
+  },
+  63: {
+    happy: ['Sixty-Three tips a silver hat to you!', 'Let’s draw a rainbow with my seven colors!', 'Nine groups of seven make sixty-three.'],
+    excited: ['Hold on to my silver hat! Here we go!'],
+    curious: ['Can we count to sixty-three in sevens?'],
+    surprised: ['Oh! A rainbow popped out under my hat!'],
+    sleepy: ['I’ll pull my silver hat down over my eyes.'],
+    sad: ['Can we look for a rainbow after the rain?'],
+  },
+  64: {
+    happy: ['I’m Sixty-Four. I can be a square or a cube!', 'Eight rows of eight make a perfect square!', 'Four layers of sixteen make my cube.'],
+    excited: ['Sixty-Four! Let’s build a cube together!'],
+    curious: ['Can a square number be a cube number too?'],
+    surprised: ['Wow! A chessboard has sixty-four little squares!'],
+    sleepy: ['I could curl up into a cozy cube.'],
+    sad: ['Could you sit by my little green square?'],
+  },
+  65: {
+    happy: ['Sixty-Five is ready for a climb!', 'I can build steps up to my tiny hat.', 'Thirteen high fives make sixty-five!'],
+    excited: ['Up the steps we go, five at a time!'],
+    curious: ['How many steps would it take to reach my hat?'],
+    surprised: ['Whoops! My tiny hat almost blew away!'],
+    sleepy: ['I’ll take a little rest on the steps.'],
+    sad: ['Sixty-Five needs a friend to climb with today.'],
+  },
+  66: {
+    happy: ['Sixty-Six to the rescue!', 'My superhero mask is ready for action!', 'Count by sixes to sixty-six with me!'],
+    excited: ['Sixty-Six reporting for superhero duty!'],
+    curious: ['Can eleven teams of six make sixty-six?'],
+    surprised: ['Wow! I almost jumped right out of my mask!'],
+    sleepy: ['Time to hang up my mask for the night.'],
+    sad: ['Even a superhero can ask a friend for help.'],
+  },
+  67: {
+    happy: ['Howdy! Sixty-Seven is riding into town.', 'A tip of my cowboy hat to you!', 'Seven rainbow colors and six tens. Giddyup!'],
+    excited: ['Yeehaw! Let’s ride along the rainbow trail!'],
+    curious: ['Where does the rainbow trail end?'],
+    surprised: ['Well, tip my cowboy hat! What a surprise!'],
+    sleepy: ['This cowboy is ready to camp under the stars.'],
+    sad: ['Even a cowboy needs a pal on a long trail.'],
+  },
+  68: {
+    happy: ['I’m Sixty-Eight! I love stitching patterns.', 'I can sew two rows of four pink stitches!', 'Four teams of seventeen make sixty-eight!'],
+    excited: ['Pink thread ready! Let’s stitch a new pattern!'],
+    curious: ['Can you make a pattern with eight pink blocks?'],
+    surprised: ['Oh! My pink thread tied itself in a knot!'],
+    sleepy: ['One last stitch before I snuggle under my quilt.'],
+    sad: ['Will you help me mend a stitch in my quilt?'],
+  },
+  69: {
+    happy: ['Sixty-Nine wears two bow ties. Twice as fancy!', 'A silver square and six purple tens!', 'One more than sixty-nine makes seventy.'],
+    excited: ['Bow ties on! Let’s dance in groups of three!'],
+    curious: ['Can three groups of twenty-three make sixty-nine?'],
+    surprised: ['Oh! Did one of my bow ties come undone?'],
+    sleepy: ['Two bow ties to untie before bed.'],
+    sad: ['My bow ties are drooping. Will you sit with me?'],
+  },
+  70: {
+    happy: ['Seventy here! Seven tens in rainbow colors.', 'Every color in my rainbow gets ten blocks!', 'Ten little rainbows of seven make seventy!'],
+    excited: ['Seven tens! Let’s start a rainbow parade!'],
+    curious: ['Can we count to seventy by tens and then by sevens?'],
+    surprised: ['Oh! My whole rainbow just lit up!'],
+    sleepy: ['I’m counting rainbow colors instead of sheep.'],
+    sad: ['Can we share my rainbow on this cloudy day?'],
+  },
 };
 
 const CHARACTER_NUMBERS = new Set(CHARACTERS.map(character => character.number));
@@ -537,7 +617,57 @@ function measureArrangement(number, definition) {
       }
     }
   }
-  return { width, height, depth, cells, minX, has, connected: reached.size === number };
+  return { width, height, depth, cells, minX, minY, has, connected: reached.size === number };
+}
+
+const article = width => [8, 11, 18].includes(width) ? 'an' : 'a';
+
+/** Measure the new body after a transformation. Labels and colors can change
+ * independently of occupied cubes, so only the geometry can justify a claim. */
+function describeShape(number, definition) {
+  const shape = measureArrangement(number, definition);
+  if (!shape?.connected) return [];
+  const { width, height, depth, cells, minX, minY, has } = shape;
+  if (depth === 1 && width * height === number) {
+    return [`I am ${article(width)} ${width} by ${height} ${width === height ? 'square' : 'rectangle'}!`];
+  }
+  if (width > 1 && height > 1 && depth > 1 && width * height * depth === number) {
+    const name = width === height && height === depth ? 'cube' : 'cuboid';
+    return [`I am ${article(width)} ${width} by ${height} by ${depth} ${name}!`, `${width} × ${height} × ${depth} = ${number}.`];
+  }
+
+  const facts = [];
+  if (depth === 1) {
+    const columns = Array(width).fill(0);
+    for (const cell of cells) columns[cell.x - minX]++;
+    if (columns.every((h, x) => h === columns[0] + x && Array.from({ length: h }, (_, y) => has(x, y)).every(Boolean))) {
+      facts.push(`My ${width} steps have ${columns.join(width > 10 ? '+' : ' + ')} = ${number} blocks.`);
+    }
+    const middle = (width - 1) / 2;
+    if (width === height && Number.isInteger(middle) && number === 1 + 2 * middle * (middle + 1)
+      && cells.every(cell => Math.abs(cell.x - minX - middle) + Math.abs(cell.y - minY - middle) <= middle)) {
+      facts.push(`My diamond has ${height} rows and ${width} blocks across the middle.`);
+    }
+    if (number === 28 && width === 3 && height === 11) {
+      const holes = [];
+      for (let x = 0; x < width; x++) for (let y = 0; y < height; y++) {
+        if (!has(x, y)) holes.push({ x, y });
+      }
+      // Each hole is a single empty cell surrounded by the frame's blocks.
+      if (holes.length === 5 && holes.every(({ x, y }) => x > 0 && x < width - 1 && y > 0 && y < height - 1
+        && has(x - 1, y) && has(x + 1, y) && has(x, y - 1) && has(x, y + 1))) {
+        facts.push(`My ${width} by ${height} frame has ${holes.length} holes.`, `${width * height} - ${holes.length} = ${number}.`);
+      }
+    }
+    if (!facts.length) {
+      const base = cells.filter(cell => cell.y === minY).length;
+      facts.push(`I have ${height} rows. My bottom row has ${base} ${base === 1 ? 'block' : 'blocks'}.`);
+    }
+  } else {
+    facts.push(`I have ${depth} layers from front to back.`);
+  }
+  facts.push(`My ${number} blocks form one connected shape.`);
+  return facts;
 }
 
 /** Derive short facts from arithmetic and the CURRENT unit-cube layout. */
@@ -592,26 +722,10 @@ function buildMathFacts(number, definition) {
   for (let a = 1; a * a <= number; a++) {
     if (number % a === 0) factors.push([a, number / a]);
   }
-  const shape = measureArrangement(number, definition);
-  const rectangle = shape?.depth === 1 && shape.width * shape.height === number;
-  const solid = shape?.connected && shape.width > 1 && shape.height > 1 && shape.depth > 1
-    && shape.width * shape.height * shape.depth === number;
-  const cube = solid
-    && shape.width === shape.height && shape.height === shape.depth;
-  if (rectangle) {
-    const { width, height } = shape;
-    facts.add(`I am a ${width} by ${height} ${width === height ? 'square' : 'rectangle'}!`);
-  }
-  if (cube) {
-    facts.add(`I am a ${shape.width} by ${shape.height} by ${shape.depth} cube!`);
-  } else if (solid) {
-    facts.add(`I am a ${shape.width} by ${shape.height} by ${shape.depth} cuboid!`);
-    facts.add(`${shape.width} × ${shape.height} × ${shape.depth} = ${number}.`);
-  }
-  if (shape?.connected && !rectangle && !solid) facts.add(`My ${number} blocks form one connected shape.`);
+  for (const fact of describeShape(number, definition)) facts.add(fact);
   for (const [a, b] of factors) {
     facts.add(`${a} × ${b} = ${number}.`);
-    facts.add(`I can arrange into a ${a} by ${b} ${a === b ? 'square' : 'rectangle'}!`);
+    facts.add(`I can arrange into ${article(a)} ${a} by ${b} ${a === b ? 'square' : 'rectangle'}!`);
   }
   if (number === 1) facts.add('1 is neither prime nor composite.');
   else if (factors.length === 1) facts.add(`${number} is prime: its only factors are 1 and ${number}.`);
@@ -624,28 +738,12 @@ function buildMathFacts(number, definition) {
   const cubeRoot = Math.round(Math.cbrt(number));
   if (cubeRoot ** 3 === number) facts.add(`${number} is a cube number: ${cubeRoot} × ${cubeRoot} × ${cubeRoot} = ${number}.`);
 
-  if (shape?.depth === 1) {
-    const columns = Array.from({ length: shape.width }, (_, x) => shape.cells.filter(cell => cell.x === x + shape.minX).length);
-    if (columns.length > 1 && columns.every((height, x) => height === x + 1
-      && Array.from({ length: height }, (_, y) => shape.has(x, y)).every(Boolean))) {
-      facts.add(`My ${columns.length} steps have ${columns.join(' + ')} = ${number} blocks.`);
-    }
-    if (number === 28 && shape.width === 3 && shape.height === 11) {
-      const holes = [];
-      for (let x = 0; x < shape.width; x++) for (let y = 0; y < shape.height; y++) {
-        if (!shape.has(x, y)) holes.push({ x, y });
-      }
-      // Each hole is a single empty cell surrounded by the frame's blocks.
-      if (holes.length === 5 && holes.every(({ x, y }) => x > 0 && x < shape.width - 1 && y > 0 && y < shape.height - 1
-        && shape.has(x - 1, y) && shape.has(x + 1, y) && shape.has(x, y - 1) && shape.has(x, y + 1))) {
-        facts.add(`My ${shape.width} by ${shape.height} frame has ${holes.length} holes.`);
-        facts.add(`${shape.width * shape.height} - ${holes.length} = ${number}.`);
-      }
-    }
-  }
   return Object.freeze([...facts]);
 }
 
+// Reuse expensive connectivity checks only for immutable game shapes. Fresh
+// random shapes can still be collected as soon as their character changes.
+const arrangementFacts = new WeakMap();
 const MATH_FACTS = new Map(CHARACTERS.map(character => [character.number, buildMathFacts(character.number, character)]));
 
 /**
@@ -655,7 +753,16 @@ const MATH_FACTS = new Map(CHARACTERS.map(character => [character.number, buildM
  */
 export function getMathFacts(number, arrangement) {
   const normalized = characterNumber(number);
-  return arrangement === undefined ? MATH_FACTS.get(normalized) : buildMathFacts(normalized, arrangement);
+  if (arrangement === undefined) return MATH_FACTS.get(normalized);
+  if (arrangement?.number !== normalized) return buildMathFacts(normalized, arrangement);
+  const cached = arrangementFacts.get(arrangement);
+  if (cached) return cached;
+  const facts = buildMathFacts(normalized, arrangement);
+  if (Object.isFrozen(arrangement) && Array.isArray(arrangement.cells)
+    && Object.isFrozen(arrangement.cells) && arrangement.cells.every(Object.isFrozen)) {
+    arrangementFacts.set(arrangement, facts);
+  }
+  return facts;
 }
 
 const PLACES = {
@@ -799,6 +906,7 @@ const FRIEND_LINES = {
  * sharing mutable state between characters; random is injectable for tests.
  * math:true guarantees an arithmetic/shape fact and adds kind:'math', while
  * retaining the requested emotion even when a place or walking context exists.
+ * Add shape:true immediately after transforming to describe the new layout.
  * With a valid, different nearbyNumber, the fact uses both friends' numbers.
  * The caller must check actual proximity and decide when to offer that context.
  */
@@ -807,6 +915,12 @@ export function chooseRemark(number, context = {}, random = Math.random) {
   const personality = PERSONAL[characterNumber(number)] || PERSONAL[1];
   const place = PLACES[context.place];
   const conversation = context.math === true ? getMathConversationFacts(number, context.nearbyNumber) : [];
+  if (context.math === true && context.shape === true && !conversation.length) {
+    const normalized = characterNumber(number);
+    const definition = context.arrangement === undefined ? CHARACTERS.find(friend => friend.number === normalized) : context.arrangement;
+    const detail = describeShape(normalized, definition).find(text => text !== context.lastText);
+    if (detail) return { text: detail, emotion: mood, kind: 'math' };
+  }
   const candidates = context.math === true ? [...(conversation.length ? conversation : getMathFacts(number, context.arrangement))] : place
     ? [...place[mood]]
     : [...personality[mood], ...(mood === 'happy' ? [] : MOOD_LINES[mood])];

@@ -1,7 +1,8 @@
 import * as THREE from './vendor/three.module.js';
 import { WORLD } from './geography.js';
 import { HILL, DECK, RIVER, BRIDGES, COAST, WATER_PLAY, WATER_PLAY_BUOYS, MOUNTAINS, HILL_TRAIL, HILL_TREES, HILL_DECK_RAILS, HILL_TELESCOPE, BEACH_UMBRELLAS, hillHeight, bridgeHeight, waterPlayHeight, riverX, riverWidth } from './terrain-data.js';
-import { SUMMIT, mountainHeight, nearestTrailPoint } from './mountain-route.js';
+import { SUMMIT, SUMMIT_DECK, MID_DECK, mountainHeight, nearestTrailPoint } from './mountain-route.js';
+import { BASE_DECK, SKY_DECK, onDeck } from './cable-route.js';
 import { createMountainSummit } from './mountain-summit.js';
 
 /** Complete geographic scenery. Static props share instanced draw calls. */
@@ -159,7 +160,23 @@ export function createLandscape() {
 
   // The sea continues far past the world's walking boundary and into the fog.
   const seaColor = '#7dbfc9';
-  const seaVisualEnd = Math.max(COAST.seaEnd, 1500);
+  const seaVisualEnd = Math.max(COAST.seaEnd, 2600);
+  // From a kilometre up the player can see past both ends of the beach.
+  // An offshore horizon below the deepest part of the bay closes those gaps.
+  const horizon=plane(worldCenter,0,7200,6400,seaColor,-24,'Distant ocean');
+  horizon.receiveShadow=false;
+  for(const side of [-1,1]){
+    const edge=side===-1?worldMinX:WORLD.width;
+    const vertices=[],indices=[];
+    for(let i=0;i<=48;i++){
+      const t=i/48,z=45+t*(COAST.seaStart-45);
+      const extent=90+65*(1-t)+24*Math.sin(t*15)+17*Math.cos(t*30);
+      const k=vertices.length/3;
+      vertices.push(edge-side*10,-.65,z, edge+side*extent,-.7,z, edge+side*(extent+52),-25,z);
+      if(i)indices.push(k-3,k,k-2, k-2,k,k+1, k-2,k+1,k-1, k-1,k+1,k+2);
+    }
+    surface(vertices,indices,'#a5bf89','Headland',{side:THREE.DoubleSide,flatShading:true});
+  }
   const seaVertices=[],seaIndices=[];
   function seaSection(x1,x2,z1,z2){
     const start=seaVertices.length/3;
@@ -287,19 +304,30 @@ export function createLandscape() {
 
   // Tall faceted mountains are a closed, volumetric landform with a deep gorge.
   const smooth=value=>{const t=Math.max(0,Math.min(1,value));return t*t*(3-2*t);};
-  // Fine terrain under the spiral supports its full width; distant peaks keep
-  // a coarser horizontal grid so the expanded mountain stays inexpensive.
-  const mountainXs=[];
-  for(let x=worldMinX-130;x<40;x+=6)mountainXs.push(x);
-  for(let x=40;x<170;x+=.75)mountainXs.push(x);
-  for(let x=170;x<WORLD.width+130;x+=6)mountainXs.push(x);
-  mountainXs.push(WORLD.width+130);
-  const mountainVertices=[],mountainIndices=[],mountainColors=[],columns=mountainXs.length-1,rows=192,maxMountainZ=79;
-  const rockLow=new THREE.Color('#879c86'),rockHigh=new THREE.Color('#aab3a9'),snow=new THREE.Color('#e8eade'),rockTint=new THREE.Color();
+  // Nonuniform grid keeps the trail smooth without tessellating the whole range
+  // at walking scale. Include the summit rim itself to support the sky deck.
+  function axis(start, bands, breaks) {
+    const values=new Set(breaks);
+    let v=start;
+    for(const [end,step] of bands){
+      for(;v<end;v+=step)values.add(v);
+      v=end;
+    }
+    values.add(v);
+    return [...values].sort((a,b)=>a-b);
+  }
+  const mountainXs=axis(worldMinX-130, [[-68,10],[-2,3],[216,1.5],[272,4],[WORLD.width+130,11]],
+    [SKY_DECK.x-SKY_DECK.width/2,SKY_DECK.x+SKY_DECK.width/2]);
+  const mountainZs=axis(MOUNTAINS.minZ,[[-338,8],[68,1.5],[79,2]],
+    [SKY_DECK.z-SKY_DECK.depth/2,SKY_DECK.z+SKY_DECK.depth/2]);
+  const mountainVertices=[],mountainIndices=[],mountainColors=[],columns=mountainXs.length-1,rows=mountainZs.length-1;
+  const rockLow=new THREE.Color('#779679'),rockHigh=new THREE.Color('#8895a1'),snow=new THREE.Color('#e6f4ff'),rockTint=new THREE.Color();
   for(let row=0;row<=rows;row++)for(let column=0;column<=columns;column++) {
-    const x=mountainXs[column],z=MOUNTAINS.minZ+(maxMountainZ-MOUNTAINS.minZ)*row/rows,y=mountainHeight(x,z);
-    mountainVertices.push(x,y,z);rockTint.copy(rockLow).lerp(rockHigh,Math.min(1,y/60));
-    if(y>49)rockTint.lerp(snow,smooth((y-49)/17));
+    const x=mountainXs[column],z=mountainZs[row],y=mountainHeight(x,z);
+    mountainVertices.push(x,y,z);
+    const band=14*Math.sin(x*.079+z*.05)+9*Math.sin(z*.17-x*.032);
+    rockTint.copy(rockLow).lerp(rockHigh,smooth((y+band)/153));
+    rockTint.lerp(snow,smooth((y+band-185)/115)*.7 + smooth((y-500+band*4)/330)*.3);
     mountainColors.push(rockTint.r,rockTint.g,rockTint.b);
   }
   for(let row=0;row<rows;row++)for(let column=0;column<columns;column++){
@@ -323,8 +351,27 @@ export function createLandscape() {
   mountains.geometry.setAttribute('color',new THREE.Float32BufferAttribute(mountainColors,3)); mountains.castShadow=true;
   mountains.userData.nonClimbable=true; mountains.userData.gorgeX=riverX(MOUNTAINS.ridgeZ);
   root.add(createMountainSummit());
+
+  // Root the firs at actual mesh vertices so they sit on the faceted slopes.
+  // Use a patchy tree line, leaving the trail, platforms and cable span clear.
+  geometry.fir=new THREE.ConeGeometry(1,1,7);
+  const noise=(x,z)=>Math.abs(Math.sin(x*12.9898+z*78.233)*43758.5453)%1;
+  for(let row=0;row<rows;row+=4)for(let col=0;col<columns;col+=4){
+    const i=(row*(columns+1)+col)*3;
+    const x=mountainVertices[i],y=mountainVertices[i+1],z=mountainVertices[i+2];
+    if(y<3||y>270||z>56||Math.abs(x+28)<18||Math.abs(x-riverX(z))<16)continue;
+    const patch=Math.sin(x*.079+z*.14)+Math.cos(x*.18-z*.09);
+    if(noise(x,z)>.26+.22*patch||[BASE_DECK,MID_DECK,SUMMIT_DECK].some(d=>onDeck({x,z},d,-5)))continue;
+    if(x>10&&x<212&&z>-280&&nearestTrailPoint(x,z).distance<13)continue;
+    const h=5+noise(z,x)*5;
+    put('cylinder','#775741',x,y,z,.36,h*.72,.36);
+    put('fir','#2d685a',x,y+h*.46,z,h*.3,h*.61,h*.3);
+    put('fir','#48876c',x,y+h*.7,z,h*.22,h*.62,h*.22);
+    if(y+patch*20>154)put('fir','#e6f4ff',x,y+h*.87,z,h*.13,h*.35,h*.13);
+  }
   for(let x=worldMinX+4;x<WORLD.width;x+=22) {
     if(Math.abs(x-riverX(61))<24)continue;
+    if(onDeck({x,z:63},BASE_DECK,-4))continue;
     if(nearestTrailPoint(x,63).distance<SUMMIT.pathWidth/2+4)continue;
     ball(x,1.2,63,3.1,2.3,3.7,'#91a18c');
   }
@@ -351,7 +398,16 @@ export function createLandscape() {
     const object=new THREE.InstancedMesh(geometry[shape],mat(color),matrices.length);
     matrices.forEach((matrix,index)=>object.setMatrixAt(index,matrix));object.instanceMatrix.needsUpdate=true;object.castShadow=cast;object.receiveShadow=true;object.computeBoundingSphere();object.name=`Terrain ${shape} details`;root.add(object);
   }
-  const landscape={root,update(time=0){
+  const landscape={root,setAerialView(amount){
+    // At a distance merge the transparent play zone into the open ocean.
+    const blend=amount>.8;
+    if(bay.material.vertexColors===blend){
+      bay.material.vertexColors=!blend;
+      bay.material.color.set(blend?seaColor:'#ffffff');
+      bay.material.needsUpdate=true;
+    }
+    bay.material.opacity=.45+.55*amount;
+  },update(time=0){
     const elapsed=Number.isFinite(time)?time:0,span=RIVER.endZ-RIVER.startZ;
     for(const ripple of ripples) {
       const z=RIVER.startZ+((ripple.z-RIVER.startZ+elapsed*.6)%span+span)%span;

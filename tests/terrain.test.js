@@ -28,7 +28,7 @@ const close = (a,b) => assert.ok(Math.abs(a-b)<1e-6, `${a} differs from ${b}`);
 });
 
 test('a wide friend can follow the entire winding trail through the deck entrance',()=>{
-  assert.equal(CHARACTERS.length,61);
+  assert.equal(CHARACTERS.length,71);
   assert.ok(HILL.pathWidth>=widest*2+1);
   assert.ok(DECK.entranceWidth>=widest*2+2);
   const player={x:HILL_TRAIL[0][0],z:HILL_TRAIL[0][1],radius:widest};
