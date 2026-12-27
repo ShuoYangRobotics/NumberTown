@@ -4,8 +4,8 @@ export { WORLD } from './geography.js';
 export const SQUARE = Object.freeze({ x: 90, z: 125, w: 64, d: 56, width: 64, depth: 56 });
 export const STATUE = Object.freeze({ x: 90, z: 125, pedestalWidth: 16, pedestalDepth: 16, baseHeight: 1.5, cubieSize: 3, gap: .12 });
 export const POND = Object.freeze({ x: 44, z: 269, rx: 17, rz: 12, radius: 17.7 });
-export const FOUNTAIN = Object.freeze({ x: 110, z: 141, radius: 2.45 });
-export const BUNTING = Object.freeze({ x1: 77, x2: 106, z: 97, height: 10 });
+export const FOUNTAIN = Object.freeze({ x: 108, z: 142, radius: 2.45 });
+export const BUNTING = Object.freeze({ x1: 78, x2: 106, z: 97, height: 10 });
 const HOUSE_PALETTES = [
   ['#ffe6d9', '#dc8887', '#7a9ca7'], ['#e5eee0', '#7aa69a', '#d19c69'],
   ['#f0e6ed', '#b398c7', '#8fa5b2'], ['#e7edda', '#88a589', '#c49574'],
@@ -17,9 +17,9 @@ const HOUSE_PALETTES = [
 const HOUSE_SIZE = Object.freeze({ w: 10.4, d: 8.8, h: 9, roofHeight: 3,
   doorWidth: 4.4, doorHeight: 6.5 });
 const SPECIAL_BUILDINGS = new Map([
-  ['94,86', { id: 'library', name: 'NUMBER LIBRARY', kind: 'library', x: 88, w: 18, d: 12, h: 11, doorWidth: 6, doorHeight: 7.5, wall: '#fff1d2', roof: '#758ab9', door: '#657d9c', street: 102 }],
-  ['166,86', { id: 'school', name: 'LITTLE SCHOOL', kind: 'school', w: 16, d: 12, h: 10.5, doorWidth: 6, doorHeight: 7.5, wall: '#f9dfa6', roof: '#db806f', door: '#7c9d88', street: 99 }],
-  ['142,158', { id: 'town-hall', name: 'TOWN HALL', kind: 'hall', w: 14, d: 10, h: 10.5, doorWidth: 6, doorHeight: 7.5, wall: '#f5e9cd', roof: '#94a8a4', door: '#7e9c98' }],
+  ['94,86', { id: 'library', name: 'NUMBER LIBRARY', kind: 'library', x: 87, w: 18, d: 12, h: 11, doorWidth: 6, doorHeight: 7.5, wall: '#fff1d2', roof: '#758ab9', door: '#657d9c', street: 102 }],
+  ['166,86', { id: 'school', name: 'LITTLE SCHOOL', kind: 'school', w: 16, d: 8.8, h: 10.5, doorWidth: 6, doorHeight: 7.5, wall: '#f9dfa6', roof: '#db806f', door: '#7c9d88', street: 98 }],
+  ['142,158', { id: 'town-hall', name: 'TOWN HALL', kind: 'hall', street: 171, w: 14, d: 10, h: 10.5, doorWidth: 6, doorHeight: 7.5, wall: '#f5e9cd', roof: '#94a8a4', door: '#7e9c98' }],
   ['46,110', { id: 'bakery', name: 'SUNSHINE BAKERY', kind: 'bakery', wall: '#ffedce', roof: '#dba06f', door: '#ba8a73' }],
   ['142,110', { id: 'cafe', name: 'HELLO CAFÉ', kind: 'cafe', wall: '#e6f0e7', roof: '#779b91', door: '#859ca0' }],
   ['46,134', { id: 'flowers', name: 'BLOOM', kind: 'shop', wall: '#f7e4e2', roof: '#c58a9b', door: '#9aaf91' }],
@@ -164,6 +164,7 @@ for (const z of [122, 170, 218, 266, 314]) {
   road(`east-market-street-${z}`, 435, z, 625, z, 18);
 }
 for (const x of [-306, -270, -220, -165, -115, -65, -15]) road(`west-market-avenue-${x}`, x, 78, x, 330, 18);
+road('magic-approach', -340, 218, -306, 218, 18);
 road('west-market-south-link', -306, 330, 10, 330, 18);
 road('old-town-west-link', 10, 306, 10, 330, 14);
 for (const x of [435, 515, 625]) road(`east-market-avenue-${x}`, x, 78, x, 340, 18);
@@ -180,8 +181,8 @@ export const EXPANSION_CONNECTIONS = [
 ];
 
 export const TREES = [
-  [61, 101, 5.4], [129, 104, 5.2], [62, 149, 5.3], [129, 151, 5.1],
-  [18, 250, 5.6], [18, 283, 5.2], [76, 250, 5.7], [75, 283, 5.3],
+  [60, 108, 5.4], [129, 104, 5.2], [60, 149, 5.3], [132, 152, 5.1],
+  [16, 254, 5.6], [18, 283, 5.2], [76, 254, 5.7], [75, 283, 5.3],
 ].map(([x, z, h], i) => ({ id: `garden-tree-${i}`, x, z, h, radius: 2.1, tint: i % 3 }));
 // Former shop lots become pocket gardens, keeping the narrow residential
 // streets free of tree crowns so large friends can reach every doorstep.
@@ -190,13 +191,13 @@ for (const [index, [x, z]] of [[46,110],[142,110],[46,134],[142,134],[46,158],[1
 }
 export const BENCHES = [
   // Keep the two northern house approaches open between trees and the bunting.
-  { x: 62, z: 105, rotation: .2 }, { x: 111, z: 108, rotation: -.2 },
-  { x: 60, z: 145, rotation: Math.PI / 2 }, { x: 110, z: 151, rotation: -Math.PI / 2 },
+  { x: 65, z: 108, rotation: .2 }, { x: 106, z: 108, rotation: -.2 },
+  { x: 60, z: 145, rotation: Math.PI / 2 }, { x: 109, z: 152, rotation: -Math.PI / 2 },
   { x: 70, z: 277, rotation: Math.PI / 2 }, { x: 21, z: 291, rotation: 0 },
 ];
 export const LAMPS = [
-  [62, 114], [118, 114], [62, 138], [118, 138], [76, 100], [104, 100],
-  [150, 118], [174, 190], [148, 238], [198, 286],
+  [62, 114], [124, 114], [62, 138], [118, 132], [77, 100], [104, 100],
+  [150, 118], [174, 190], [147, 234], [198, 286],
   [214, 118], [214, 202], [214, 278], [270, 118], [270, 202], [270, 278],
 ].map(([x, z]) => ({ x, z }));
 
@@ -221,15 +222,15 @@ export const OBSTACLES = [
 export const LANDMARKS = [
   { id: 'town-square', name: 'Rubik’s Town Square', description: 'Meet beside the giant rainbow cube in the heart of town.', x: 90, z: 125, radius: 38, arrival: { x: 90, z: 145 } },
   { id: 'library', name: 'Library', description: 'A whole world of stories is waiting here.', x: 90, z: 96, radius: 10, arrival: { x: 90, z: 102 } },
-  { id: 'garden', name: 'Pond gardens', description: 'Follow the flowers around the big duck pond.', x: 74, z: 269, radius: 18, arrival: { x: 82, z: 266 } },
-  { id: 'pond', name: 'Duck pond', description: 'Watch the ducks paddle across their lovely big pond.', x: 64, z: 269, radius: 20, arrival: { x: 68, z: 269 } },
-  { id: 'school', name: 'Little school', description: 'Learn something new with your friends.', x: 166, z: 96, radius: 9, arrival: { x: 166, z: 99 } },
+  { id: 'garden', name: 'Pond gardens', description: 'Follow the flowers around the big duck pond.', x: 76, z: 269, radius: 18, arrival: { x: 82, z: 266 } },
+  { id: 'pond', name: 'Duck pond', description: 'Watch the ducks paddle across their lovely big pond.', x: 64, z: 269, radius: 20, arrival: { x: 69, z: 268 } },
+  { id: 'school', name: 'Little school', description: 'Learn something new with your friends.', x: 166, z: 96, radius: 9, arrival: { x: 166, z: 98 } },
   { id: 'bakery', name: 'Bakery', description: 'Something sweet is baking in the spacious West Market.', x: -190, z: 117, radius: 13, arrival: { x: -190, z: 122 } },
   { id: 'cafe', name: 'Café', description: 'Stop by for a friendly hello.', x: -140, z: 117, radius: 13, arrival: { x: -140, z: 122 } },
   { id: 'neighborhoods', name: 'Rainbow neighborhood', description: 'Follow colorful rooftops through sixty-five westbank homes.', x: 154, z: 230, radius: 20, arrival: { x: 154, z: 242 } },
   { id: 'sunny-lanes', name: 'Sunny Lanes', description: 'Little homes and leafy streets lead toward the hill.', x: 130, z: 278, radius: 20, arrival: { x: 130, z: 290 } },
-  { id: 'market', name: 'West Market', description: 'Twenty roomy shops with wide promenades and colorful awnings.', x: -115, z: 218, radius: 45, arrival: { x: -115, z: 218 } },
-  { id: 'east-market', name: 'East Market', description: 'Ten more stores between Wheel Park and the Discovery Train.', x: 515, z: 218, radius: 45, arrival: { x: 515, z: 218 } },
+  { id: 'market', name: 'West Market', description: 'Twenty roomy shops with wide promenades and colorful awnings.', x: -115, z: 218, radius: 45, arrivalSpread: 28, arrival: { x: -115, z: 218 } },
+  { id: 'east-market', name: 'East Market', description: 'Ten more stores between Wheel Park and the Discovery Train.', x: 515, z: 218, radius: 45, arrivalSpread: 28, arrival: { x: 515, z: 218 } },
   { id: 'orchard-lane', name: 'Orchard Lane', description: 'Ten new homes at the western edge of town.', x: -270, z: 218, radius: 30, arrival: { x: -270, z: 218 } },
   { id: 'numberblob-homes', name: 'Numberblob homes', description: 'Meet the little residents hopping along the cottage paths and through their open front doors.', x: -250, z: 344, radius: 25, arrival: { x: -250, z: 330 } },
   { id: 'eastbank', name: 'Eastbank Village', description: 'Twenty-five colorful homes across the river.', x: 294, z: 218, radius: 24, arrival: { x: 294, z: 218 } },
@@ -249,4 +250,13 @@ export const FRIEND_STARTS = [
   [435, 170], [475, 170], [515, 170], [555, 170], [595, 170],
   [-115, 218], [-65, 218], [10, 218], [106, 218], [154, 218],
   [435, 218], [475, 218], [515, 218], [555, 218], [595, 218],
+  [-270, 266], [-220, 266], [-165, 266], [-115, 266], [-65, 266],
+  [435, 266], [475, 266], [515, 266], [555, 266], [595, 266],
+  [-270, 314], [-220, 314], [-165, 314], [-115, 314], [-65, 314],
+  [435, 314], [475, 314], [515, 314], [555, 314], [595, 314],
+  [-306, 122], [-270, 170], [-220, 218], [-165, 218], [-15, 218],
+  [-302, 358], [-240, 358], [-178, 358], [-116, 358], [-54, 358],
+  // Give the first three-digit designs room to open on both banks.
+  [-306, 170], [-220, 170], [-165, 170], [-15, 170], [-15, 266],
+  [-15, 314], [435, 358], [495, 358], [555, 358], [615, 358],
 ].map(([x, z]) => ({ x, z }));

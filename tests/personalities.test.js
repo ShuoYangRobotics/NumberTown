@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { EMOTIONS, chooseRemark, getMathFacts } from '../dist/personalities.js';
 import { CHARACTERS } from '../dist/character-data.js';
 import { createCrazyArrangement, getCharacterArrangements } from '../dist/arrangements.js';
+import { startingForm, nextPlayForm } from '../dist/play-forms.js';
 import { toSpokenMath } from '../dist/speech.js';
 
 const moods = ['happy', 'excited', 'curious', 'surprised', 'sleepy', 'sad'];
-const places = ['library', 'town-square', 'garden', 'pond', 'park', 'football', 'hill', 'river', 'beach', 'mountains', 'mountain-trail', 'summit', 'lookout'];
+const places = ['library', 'town-square', 'garden', 'pond', 'park', 'football', 'hill', 'river', 'beach', 'mountains', 'mountain-trail', 'summit', 'lookout', 'magic-land'];
 const samples = [0, .12, .25, .4, .58, .75, .99];
 
 test('all six moods have usable, unique display options', () => {
@@ -73,6 +74,7 @@ test('landmark dialogue stays relevant to its location', () => {
     'mountain-trail': /mountain|trail|path|summit/i,
     summit: /summit|deck/i,
     lookout: /lookout|sea|view/i,
+    'magic-land': /coordinate|grid|\b[XYZ]\b/i,
   };
   for (const place of places) {
     for (const emotion of moods) {
@@ -80,6 +82,14 @@ test('landmark dialogue stays relevant to its location', () => {
         assert.match(chooseRemark(8, { place, emotion }, () => sample).text, patterns[place]);
       }
     }
+  }
+});
+
+test('Magic Land introduces the three grid directions without assuming where the player is', () => {
+  const lines = moods.flatMap(emotion => [0, 1].map(value => chooseRemark(100, { place: 'magic-land', emotion }, () => value).text));
+  assert.equal(new Set(lines).size, 12);
+  for (const pattern of [/east.*X grow/, /X gets smaller.*west/, /north.*Y grow/, /south.*Y smaller/, /higher.*Z gets/]) {
+    assert.ok(lines.some(line => pattern.test(line)), String(pattern));
   }
 });
 
@@ -129,7 +139,7 @@ test('new friends retain dice, rainbow, helping, square, and counting personalit
   }
 });
 
-test('Eleven through Seventy retain their own personality in every emotion', () => {
+test('Eleven through One Hundred and Ten retain their own personality in every emotion', () => {
   const patterns = {
     11: /eleven|football|ball|team|goal/i,
     12: /twelve|rectangle/i,
@@ -191,6 +201,46 @@ test('Eleven through Seventy retain their own personality in every emotion', () 
     68: /sixty-eight|pink|stitch/i,
     69: /sixty-nine|bow ties?|silver/i,
     70: /seventy|rainbow/i,
+    71: /seventy|red block|rainbow/i,
+    72: /seventy-two|glasses/i,
+    73: /seventy-three|wings|butterfly/i,
+    74: /seventy-four|green|garden/i,
+    75: /seventy-five|pie/i,
+    76: /seventy-six|spin/i,
+    77: /seven|rainbow/i,
+    78: /seventy-eight|step/i,
+    79: /seventy-nine|treasure|lamp/i,
+    80: /eighty|superhero|cape/i,
+    81: /eighty-one|square|nine/i,
+    82: /eighty-two|two|bow/i,
+    83: /eighty-three|crown/i,
+    84: /eighty-four|clover|weeks/i,
+    85: /eighty-five|fives?|whale/i,
+    86: /eighty-six|button|play|purple/i,
+    87: /eighty-seven|paint|rainbow/i,
+    88: /eight|octopus/i,
+    89: /snowflake|nine|ninety/i,
+    90: /ninety|lighthouse|hundred/i,
+    91: /ninety-one|top hat|steps|staircase/i,
+    92: /ninety-two|notebook|pencil|wings|forty-six/i,
+    93: /ninety-three|three|mittens?|sash/i,
+    94: /ninety-four|four|flower|fort/i,
+    95: /ninety-five|five|sea|starfish/i,
+    96: /ninety-six|bee|six|honeycomb/i,
+    97: /ninety-seven|rainbow|kite/i,
+    98: /ninety-eight|eight|butterfl|forty-nine/i,
+    99: /ninety-nine|nine|hundred/i,
+    100: /hundred|ten|square/i,
+    101: /hundred|101|cap|two ones/i,
+    102: /story|pages?|orange|book/i,
+    103: /microphone|three/i,
+    104: /four|cape|hat/i,
+    105: /five|fourteen|stair|step|badges/i,
+    106: /106|starting|rac[ei]/i,
+    107: /rainbow|seven/i,
+    108: /time|sand|eight/i,
+    109: /nine|plus|eleven tens/i,
+    110: /ten|whisker|boots/i,
   };
   for (const [number, pattern] of Object.entries(patterns)) {
     const personalLines = new Set();
@@ -213,6 +263,7 @@ test('new friends can greet each other and retain location-specific dialogue', (
       const name = names[(number - 10) % names.length];
       const greeting = chooseRemark(number, { emotion, nearbyName: name }, () => 1);
       assert.ok(greeting.text.includes(name));
+      assert.ok(greeting.text.length <= 70);
       assert.equal(greeting.emotion, emotion);
       const library = chooseRemark(number, { emotion, nearbyName: name, place: 'library' }, () => 0);
       assert.match(library.text, /book|stor|read|page|library/i);
@@ -238,7 +289,7 @@ test('injected randomness is deterministic, bounded, and does not mutate caller 
   assert.deepEqual(chooseRemark(7, context, () => -1), chooseRemark(7, context, () => 0));
   assert.deepEqual(chooseRemark(7, context, () => 2), chooseRemark(7, context, () => 1));
   assert.deepEqual(chooseRemark(7, context, () => NaN), chooseRemark(7, context, () => 0));
-  assert.deepEqual(chooseRemark(99, { emotion: 'unknown' }, () => 0), chooseRemark(1, {}, () => 0));
+  assert.deepEqual(chooseRemark(-1, { emotion: 'unknown' }, () => 0), chooseRemark(1, {}, () => 0));
   assert.deepEqual(chooseRemark(Math.max(...CHARACTERS.map(character => character.number)) + 1, {}, () => 0), chooseRemark(1, {}, () => 0));
   assert.notDeepEqual(chooseRemark(20, {}, () => 0), chooseRemark(1, {}, () => 0));
 });
@@ -262,6 +313,81 @@ function isConnected(cells) {
   return reached.size === cells.length;
 }
 
+const specialShapes = new Map([
+  [81, ['star', /star has 80 pink blocks and 1 red/]],
+  [82, ['bow-tie', /bow tie has two equal halves/]],
+  [83, ['crown', /3 golden tips of my crown/]],
+  [84, ['clover', /clover has 4 leaves and 4 green blocks/]],
+  [85, ['whale', /whale spouts 5 blue blocks/]],
+  [86, ['gamepad', /6 purple buttons/]],
+  [87, ['palette', /7 paint colors/]],
+  [88, ['octopus', /octopus can wave 4 pairs/]],
+  [89, ['snowflake', /snowflake hides a 3 by 3/]],
+  [90, ['lighthouse', /lighthouse has 9 groups of 10/]],
+  [92, ['angel-wings', /wing has 46 blocks/]],
+  [93, ['trident', /3 tips of my trident/]],
+  [94, ['fort', /fort has 4 towers/]],
+  [95, ['starfish', /starfish has 5 arms/]],
+  [96, ['honeycomb', /6 openings in my honeycomb/]],
+  [97, ['kite', /kite has 7 rainbow blocks/]],
+  [98, ['butterfly-spots', /butterfly has 8 pink spots/]],
+  [99, ['giant-nine', /giant 9 hides a 3 by 3/]],
+  [100, ['hundred', /made 100 with 100 blocks/]],
+  [101, ['giant-101', /101 both ways/]],
+  [102, ['storybook', /51 blocks on each page/]],
+  [103, ['microphone', /3 gold buttons/]],
+  [104, ['magic-hat', /4 green blocks on my magic hat/]],
+  [105, ['cyan-row', /hundred square with 5 blue blocks/]],
+  [106, ['racer', /race car has 100 blocks plus 6 purple/]],
+  [107, ['rainbow-edge', /7 colors down my side/]],
+  [108, ['sand-timer', /2 columns of 4 pink blocks/]],
+  [109, ['silver-plus', /plus sign has a silver square/]],
+  [110, ['whiskers', /cat has 10 white blocks/]],
+]);
+
+const modelDetails = new Map([
+  [101, ['mortarboard', /cap has a flat square top/]],
+  [102, ['ballpark', /stadium fits a square field/]],
+  [103, ['concert-stage', /stage floor is 8 blocks across/]],
+  [104, ['magic-box', /under my magic box/]],
+  [105, ['step-pyramid', /pyramid starts with a square/]],
+  [106, ['podium', /Three 3 by 3 squares/]],
+  [107, ['rainbow-loop', /two layers of 50/]],
+  [108, ['timepiece', /50 red blocks above and 50 below/]],
+  [109, ['space-cross', /6 arms of 6 around a cube of 64/]],
+  [110, ['piano', /10 white keys/]],
+]);
+
+function checkModelDetail(text, number, definition) {
+  const red = definition.cells.filter(c => c.color === CHARACTERS[100].color);
+  assert.equal(red.length, 100);
+  const extras = definition.cells.filter(c => c.color !== CHARACTERS[100].color);
+  assert.equal(extras.length, number - 100);
+  for (const [, a, b, answer] of text.matchAll(/(\d+) × (\d+) = (\d+)/g)) assert.equal(+a * +b, +answer);
+  if (number <= 106) {
+    const level = number === 101 ? 3 : 0;
+    const [width, depth] = [[8, 8], [7, 7], [8, 5], [5, 5], [7, 7], [9, 3]][number - 101];
+    const plate = red.filter(c => c.y === level && c.z < depth);
+    assert.equal(plate.length, width * depth);
+    assert.equal(new Set(plate.map(c => c.x)).size, width);
+    assert.equal(new Set(plate.map(c => c.z)).size, depth);
+  } else if (number === 107) {
+    for (const z of [0, 1]) assert.equal(red.filter(c => c.z === z).length, 50);
+    assert.equal(new Set(extras.map(c => c.color)).size, 7);
+  } else if (number === 108) {
+    assert.equal(red.filter(c => c.y < 3).length, 50);
+  } else if (number === 109) {
+    assert.equal(red.filter(c => [c.x, c.y, c.z].every(i => i >= 3 && i < 7)).length, 64);
+    for (const axis of ['x', 'y', 'z']) {
+      assert.equal(red.filter(c => c[axis] < 3).length, 6);
+      assert.equal(red.filter(c => c[axis] >= 7).length, 6);
+    }
+  } else {
+    assert.equal(new Set(extras.map(c => c.x)).size, 10);
+    assert.ok(extras.every(c => c.z === definition.depth - 1));
+  }
+}
+
 // Independently interpret every public sentence rather than checking only that
 // the generator emits its own templates. Unknown formats must add a validator.
 function checkMathFact(text, number, definition = CHARACTERS.find(item => item.number === number)) {
@@ -283,6 +409,9 @@ function checkMathFact(text, number, definition = CHARACTERS.find(item => item.n
     assert.equal(+match[1], number);
     assert.ok(+match[3] >= 0 && +match[3] < 10);
     assert.equal(+match[2] * 10 + +match[3], number);
+  } else if ((match = text.match(/^(\d+) is (\d) hundred, (\d) tens? and (\d) ones?\.$/))) {
+    assert.equal(+match[1], number);
+    assert.equal(+match[2] * 100 + +match[3] * 10 + +match[4], number);
   } else if ((match = text.match(/^My (\d+) blocks form one connected shape\.$/))) {
     assert.equal(+match[1], number);
     assert.equal(definition.cells.length, number);
@@ -365,6 +494,114 @@ function checkMathFact(text, number, definition = CHARACTERS.find(item => item.n
     assert.equal(definition.cells.filter(cell => cell.y === 0).length, +match[2]);
   } else if ((match = text.match(/^I have (\d+) layers from front to back\.$/))) {
     assert.equal(new Set(definition.cells.map(cell => cell.z ?? 0)).size, +match[1]);
+  } else if ((match = text.match(/^I stand (\d+) blocks tall in one column!$/))) {
+    assert.equal(+match[1], number);
+    assert.ok(number > 1);
+    assert.equal(new Set(definition.cells.map(c => c.y)).size, number);
+    assert.ok(definition.cells.every(c => c.x === 0 && (c.z ?? 0) === 0));
+  } else if (text === 'Wings wide! I still have 70 + 3 = 73 blocks.') {
+    assert.equal(number, 73);
+    assert.equal(definition.formId, 'spread-wings');
+    assert.equal(definition.cells.length, 70 + 3);
+  } else if (text === 'Robot power! Count the 10 blocks across my shoulders.') {
+    assert.equal(number, 80);
+    assert.equal(definition.formId, 'robot');
+    const shoulders = definition.cells.filter(cell => cell.y === definition.height - 4);
+    assert.equal(shoulders.length, 10);
+    assert.equal(new Set(shoulders.map(cell => cell.x)).size, 10);
+  } else if (text === 'Roar! My dinosaur jaws have 5 + 5 = 10 blocks.') {
+    assert.equal(number, 80);
+    assert.equal(definition.formId, 'dinosaur');
+    const jaw = offset => definition.cells.filter(cell => cell.y === definition.height - offset);
+    assert.equal(jaw(1).length, 5);
+    assert.equal(jaw(3).length, 5);
+    assert.ok(jaw(2).length < 5, 'the mouth is open');
+  } else if (text === 'Spider power! I have 4 + 4 = 8 legs.') {
+    assert.equal(number, 80);
+    assert.equal(definition.formId, 'spider');
+    const tips = definition.cells.filter(a => definition.cells.filter(b =>
+      Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1).length === 1);
+    assert.equal(tips.length, 8);
+    assert.equal(tips.filter(cell => cell.x < definition.width / 2).length, 4);
+  } else if (text === 'Zap! My lightning bolt is 14 blocks tall.') {
+    assert.equal(definition.formId, 'lightning');
+    assert.equal(new Set(definition.cells.map(cell => cell.y)).size, 14);
+  } else if (text === 'Shield up! My shield is 10 blocks wide.') {
+    assert.equal(definition.formId, 'shield');
+    assert.equal(new Set(definition.cells.map(cell => cell.x)).size, 10);
+  } else if (text === 'Rescue jet! My wings stretch 11 blocks across.') {
+    assert.equal(definition.formId, 'jet');
+    assert.equal(new Set(definition.cells.map(cell => cell.x)).size, 11);
+  } else if (text === 'I made an 8 and a 0 with 80 blocks!') {
+    assert.equal(definition.formId, 'digits');
+    assert.equal(definition.cells.length, 80);
+  } else if ((match = text.match(/^(.+)! Count (\d+) columns and (\d+) rows\.$/))) {
+    assert.equal(match[1], definition.label);
+    assert.equal(new Set(definition.cells.map(c => c.x)).size, +match[2]);
+    assert.equal(new Set(definition.cells.map(c => c.y)).size, +match[3]);
+    assert.equal(definition.depth, 1);
+  } else if ((match = text.match(/^(.+)! The front layer has (\d+) blocks?\.$/))) {
+    assert.equal(match[1], definition.label);
+    assert.ok(definition.depth > 1);
+    assert.equal(definition.cells.filter(c => c.z === definition.depth - 1).length, +match[2]);
+  } else if ((match = text.match(/^(.+)! Four layers of 25, then (\d+) more\. 100 \+ (\d+) = (\d+)!$/))) {
+    assert.equal(match[1], definition.label);
+    assert.equal(match[2], match[3]);
+    assert.equal(+match[4], number);
+    assert.equal(100 + +match[2], number);
+    assert.deepEqual(Array.from({ length: definition.depth }, (_, z) => definition.cells.filter(c => c.z === z).length),
+      [25, 25, 25, 25, +match[2]]);
+  } else if (text === 'One corner missing from my square! 100 - 1 = 99.') {
+    assert.equal(number, 99);
+    assert.equal(definition.width, 10);
+    assert.equal(definition.height, 10);
+    assert.ok(!definition.cells.some(c => c.x === 9 && c.y === 9));
+  } else if ((match = text.match(/^I have 90 blocks with (\d) on top\. 90 \+ (\d) = (\d+)!$/))) {
+    assert.equal(+match[1], definition.cells.filter(c => c.y === definition.height - 1).length);
+    assert.equal(match[1], match[2]);
+    assert.equal(90 + +match[1], number);
+    assert.equal(+match[3], number);
+  } else if ((match = text.match(/^My 10 by 10 square has (\d) blocks? on top\. 100 \+ (\d) = (\d+)!$/))) {
+    assert.equal(definition.width, 10);
+    assert.equal(definition.depth, 1);
+    assert.equal(definition.cells.filter(c => c.y < 10).length, 100);
+    assert.equal(+match[1], definition.cells.filter(c => c.y >= 10).length);
+    assert.equal(match[1], match[2]);
+    assert.equal(100 + +match[2], number);
+    assert.equal(+match[3], number);
+  } else if ((match = text.match(/^I have (\d+) columns of 10 and (\d) more\. (\d+) \+ (\d) = (\d+)!$/))) {
+    assert.equal(+match[1] * 10, +match[3]);
+    assert.equal(match[2], match[4]);
+    assert.equal(+match[3] + +match[4], number);
+    assert.equal(+match[5], number);
+    assert.deepEqual(Array.from({ length: definition.width }, (_, x) => definition.cells.filter(c => c.x === x).length),
+      [...Array(+match[1]).fill(10), +match[2]]);
+  } else if (modelDetails.has(number) && modelDetails.get(number)[0] === definition.formId && modelDetails.get(number)[1].test(text)) {
+    checkModelDetail(text, number, definition);
+  } else if (number >= 81 && specialShapes.get(number)?.[0] === definition.formId
+    && specialShapes.get(number)[1].test(text)) {
+    assert.equal(definition.cells.length, number);
+    for (const [, a, operation, b, answer] of text.matchAll(/(\d+) ([+×]) (\d+) = (\d+)/g)) {
+      assert.equal(operation === '+' ? +a + +b : a * b, +answer, text);
+    }
+    if (number % 10 === 0) {
+      assert.equal((number / 10) * 10, definition.cells.length);
+      if (number === 110) assert.equal(definition.cells.filter(c => c.color !== CHARACTERS[100].color).length, 10);
+    } else {
+      const baseColors = new Set(CHARACTERS[number - number % 10].cells.map(c => c.color));
+      const accents = definition.cells.filter(c => !baseColors.has(c.color));
+      assert.equal(accents.length, number % 10);
+      if (number % 10 === 2) assert.equal(definition.cells.filter(c => c.x < definition.width / 2).length, number / 2);
+      if (number % 10 === 7) assert.equal(new Set(accents.map(c => c.color)).size, 7);
+      if (number === 108) {
+        assert.equal(new Set(accents.map(c => c.x)).size, 2);
+        assert.equal(new Set(accents.map(c => c.y)).size, 4);
+      }
+      if (number % 10 === 9) {
+        assert.equal(new Set(accents.map(c => c.x)).size, 3);
+        assert.equal(new Set(accents.map(c => c.y)).size, 3);
+      }
+    }
   } else if ((match = text.match(/^My (\d+) steps have ([\d +]+) = (\d+) blocks\.$/))) {
     const steps = match[2].split('+').map(Number);
     assert.equal(steps.length, +match[1]);
@@ -379,7 +616,7 @@ function checkMathFact(text, number, definition = CHARACTERS.find(item => item.n
   }
 }
 
-test('all facts for Zero through Seventy are short, unique, and mathematically true', () => {
+test('all facts for Zero through One Hundred and Ten are short, unique, and mathematically true', () => {
   assert.deepEqual(CHARACTERS.map(character => character.number), Array.from({ length: CHARACTERS.length }, (_, number) => number));
   for (const { number } of CHARACTERS) {
     const facts = getMathFacts(number);
@@ -414,8 +651,8 @@ test('Zero teaches identities and valid division without claiming a block shape'
 });
 
 test('every friend teaches operations, parity, factors, and accurate number categories', () => {
-  const primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67];
-  const squares = [0, 1, 4, 9, 16, 25, 36, 49, 64];
+  const primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109];
+  const squares = [0, 1, 4, 9, 16, 25, 36, 49, 64, 81, 100];
   const cubes = [0, 1, 8, 27, 64];
   for (const { number } of CHARACTERS) {
     const facts = getMathFacts(number);
@@ -573,6 +810,167 @@ test('Sixty-One through Seventy teach the shape on screen and count their tens',
   assert.ok(getMathFacts(70).includes('70 is 7 tens and 0 ones.'));
 });
 
+test('Seventy-One through Eighty can count their tens and describe each new form', () => {
+  for (let number = 71; number <= 80; number++) {
+    assert.ok(getMathFacts(number).includes(`70 + ${number - 70} = ${number}.`));
+    for (const arrangement of getCharacterArrangements(number)) {
+      const context = { math: true, shape: true, arrangement, emotion: 'excited' };
+      const remark = chooseRemark(number, context);
+      checkMathFact(remark.text, number, arrangement);
+      assert.equal(remark.kind, 'math');
+      assert.equal(remark.emotion, 'excited');
+      assert.ok(getMathFacts(number, arrangement).includes(remark.text));
+      assert.notEqual(chooseRemark(number, { ...context, lastText: remark.text }).text, remark.text);
+    }
+  }
+  assert.ok(getMathFacts(80).includes('I am an 8 by 10 rectangle!'));
+  const wings = getCharacterArrangements(73).find(form => form.formId === 'spread-wings');
+  assert.ok(wings);
+  assert.ok(getMathFacts(73, wings).every(text => !text.includes('bottom row')), 'rotated wings have diagonal rows');
+});
+
+test('Eighty counts visible superhero features only while using the matching cubes', () => {
+  const forms = getCharacterArrangements(80);
+  const context = { math: true, shape: true };
+  const themes = { robot: 'Robot', dinosaur: 'dinosaur', spider: 'Spider', lightning: 'lightning',
+    shield: 'Shield', jet: 'jet', digits: '8 and a 0' };
+  const heroWords = new RegExp(Object.values(themes).join('|'), 'i');
+  for (const [formId, keyword] of Object.entries(themes)) {
+    const arrangement = forms.find(form => form.formId === formId);
+    assert.ok(arrangement);
+    const { text } = chooseRemark(80, { ...context, arrangement });
+    assert.ok(text.includes(keyword));
+    checkMathFact(text, 80, arrangement);
+    assert.doesNotMatch(toSpokenMath(text), /[+=]/);
+    const mislabeled = { ...forms.find(form => form.formId === 'heart'), formId };
+    assert.ok(getMathFacts(80, mislabeled).every(fact => !heroWords.test(fact)));
+  }
+  assert.ok(getMathFacts(80).every(fact => !heroWords.test(fact)));
+});
+
+test('tower facts apply only while the character stacks one cube per row', () => {
+  for (const { number } of CHARACTERS.filter(c => c.number > 1)) {
+    const tower = startingForm(number);
+    assert.deepEqual([tower.width, tower.height, tower.depth], [1, number, 1]);
+    const context = { math: true, shape: true, arrangement: tower };
+    const first = chooseRemark(number, context);
+    assert.equal(first.text, `I am a 1 by ${number} rectangle!`);
+    const second = chooseRemark(number, { ...context, lastText: first.text });
+    assert.equal(second.text, `I stand ${number} blocks tall in one column!`);
+    checkMathFact(second.text, number, tower);
+    const horizontal = getCharacterArrangements(number).find(f => f.width === number);
+    assert.ok(getMathFacts(number, horizontal).every(text => !text.includes('one column')));
+  }
+});
+
+test('Eighty-One through One Hundred and Ten count their picture details only on a matching design', () => {
+  for (const [number, [formId, theme]] of specialShapes) {
+    const forms = getCharacterArrangements(number);
+    const portrait = nextPlayForm(number, startingForm(number).formId);
+    assert.equal(portrait.formId, 'original');
+    const arrangement = nextPlayForm(number, portrait.formId);
+    assert.equal(arrangement.formId, formId);
+    const tens = Math.floor((number - 1) / 10) * 10;
+    assert.ok(getMathFacts(number).includes(`${tens} + ${number - tens} = ${number}.`));
+    const context = { math: true, shape: true, arrangement };
+    const { text } = chooseRemark(number, context);
+    assert.match(text, theme);
+    checkMathFact(text, number, arrangement);
+    assert.doesNotMatch(toSpokenMath(text), /[×+=]/);
+    const borrowed = { ...forms.find(form => form.formId === 'heart'), formId };
+    assert.ok(getMathFacts(number, borrowed).every(fact => !theme.test(fact)));
+    const recolored = { ...arrangement, cells: arrangement.cells.map(c => ({ ...c, color: 'black' })) };
+    assert.ok(getMathFacts(number, recolored).every(fact => !theme.test(fact)));
+  }
+});
+
+test('Eighty-One through Ninety count the rows and columns in their illustrated shapes', () => {
+  for (const number of [82, 83, 86, 87, 89]) {
+    const text = chooseRemark(number, { math: true, shape: true }).text;
+    assert.equal(text, `I have 8 columns of 10 and ${number - 80} more. 80 + ${number - 80} = ${number}!`);
+    checkMathFact(text, number);
+  }
+  assert.ok(getMathFacts(81).includes('I am a 9 by 9 square!'));
+  assert.ok(getMathFacts(84).includes('I am a 7 by 12 rectangle!'));
+  assert.ok(getMathFacts(85).includes('I am a 5 by 17 rectangle!'));
+  assert.ok(getMathFacts(88).includes('I am an 8 by 11 rectangle!'));
+  assert.ok(getMathFacts(90).includes('I am a 9 by 10 rectangle!'));
+});
+
+test('Ninety-One through One Hundred count the cubes in each illustrated arrangement', () => {
+  for (const [n, width, height] of [[91,7,13], [92,4,23], [95,5,19], [96,8,12], [98,7,14], [100,10,10]]) {
+    assert.ok(getMathFacts(n).includes(`I am ${width === 8 ? 'an' : 'a'} ${width} by ${height} ${width === height ? 'square' : 'rectangle'}!`));
+  }
+  assert.ok(getMathFacts(93).includes('I have 90 blocks with 3 on top. 90 + 3 = 93!'));
+  assert.ok(getMathFacts(94).includes('I have 90 blocks with 4 on top. 90 + 4 = 94!'));
+  assert.ok(getMathFacts(97).includes('I have 9 columns of 10 and 7 more. 90 + 7 = 97!'));
+  assert.ok(getMathFacts(99).includes('One corner missing from my square! 100 - 1 = 99.'));
+  assert.ok(getMathFacts(100).includes('100 is a square number: 10 × 10 = 100.'));
+  assert.ok(getMathFacts(100).includes('100 is 10 tens and 0 ones.'));
+  const stairs = getCharacterArrangements(91).find(f => f.formId === 'stairs-up');
+  const text = chooseRemark(91, { math: true, shape: true, arrangement: stairs }).text;
+  assert.match(text, /13 steps.*= 91/);
+  checkMathFact(text, 91, stairs);
+});
+
+test('the new friends teach place value and count the blocks in their pictured designs', () => {
+  assert.ok(getMathFacts(100).includes('100 is 1 hundred, 0 tens and 0 ones.'));
+  assert.ok(getMathFacts(101).includes('101 is 1 hundred, 0 tens and 1 one.'));
+  assert.ok(getMathFacts(110).includes('110 is 1 hundred, 1 ten and 0 ones.'));
+  for (const number of [101, 103, 106, 107, 109]) {
+    const text = chooseRemark(number, { math: true, shape: true }).text;
+    assert.match(text, /^My 10 by 10 square/);
+    checkMathFact(text, number);
+  }
+  for (const [number, width, height] of [[102, 6, 17], [104, 8, 13], [108, 6, 18], [110, 10, 11]]) {
+    const text = chooseRemark(number, { math: true, shape: true }).text;
+    assert.ok(text.endsWith(width + ' by ' + height + ' rectangle!'));
+    checkMathFact(text, number);
+  }
+  assert.match(chooseRemark(105, { math: true, shape: true }).text, /^My 14 steps.*= 105 blocks\.$/);
+});
+
+test('each signature model describes a real feature of its cubes, from a flat cap to piano keys', () => {
+  for (const [number, [formId, pattern]] of modelDetails) {
+    const arrangement = nextPlayForm(number, specialShapes.get(number)[0]);
+    assert.equal(arrangement.formId, formId);
+    const { text } = chooseRemark(number, { math: true, shape: true, arrangement });
+    assert.match(text, pattern);
+    assert.doesNotMatch(toSpokenMath(text), /[×+=]/);
+    checkModelDetail(text, number, arrangement);
+    const borrowed = { ...startingForm(number), formId };
+    assert.ok(getMathFacts(number, borrowed).every(fact => !pattern.test(fact)));
+  }
+});
+
+test('three-dimensional builds show how four layers of 25 make a hundred before the extras', () => {
+  for (let number = 101; number <= 110; number++) {
+    const arrangement = getCharacterArrangements(number).find(form => form.formId === 'elephant');
+    const context = { math: true, shape: true, arrangement };
+    const { text } = chooseRemark(number, context);
+    assert.ok(text.startsWith('Little elephant! Four layers of 25'));
+    checkMathFact(text, number, arrangement);
+    const next = chooseRemark(number, { ...context, lastText: text });
+    assert.ok(next.text.includes('front layer'));
+    checkMathFact(next.text, number, arrangement);
+  }
+});
+
+test('named pictures and sculptures count the grid or visible front layer without trusting a borrowed title', () => {
+  for (const [number, family] of [
+    [3, 'invention'], [31, 'funny'], [81, 'sculpture'], [90, 'picture'], [94, 'picture'], [100, 'invention'],
+  ]) {
+    const forms = getCharacterArrangements(number);
+    const form = forms.find(f => f.family === family && getMathFacts(number, f).some(text => text.startsWith(f.label + '!')));
+    assert.ok(form, `${number} should have a measured ${family}`);
+    const text = chooseRemark(number, { math: true, shape: true, arrangement: form }).text;
+    assert.ok(text.startsWith(form.label + '!'));
+    checkMathFact(text, number, form);
+    const borrowed = { ...forms[0], family, formId: form.formId, label: form.label };
+    assert.ok(!getMathFacts(number, borrowed).includes(text));
+  }
+});
+
 test('every nonnegative addition split and varied exact operations are selectable', () => {
   for (const { number } of CHARACTERS) {
     const facts = getMathFacts(number);
@@ -617,7 +1015,7 @@ test('every real arrangement teaches its current orientation without stale origi
         assert.deepEqual(facts, getMathFacts(character.number), 'the default API must keep original-shape compatibility');
       } else if (arrangement.depth === 1 && arrangement.width * arrangement.height === character.number) {
         const { width, height } = arrangement;
-        assert.deepEqual(facts.filter(text => text.startsWith('I am ')), [`I am ${[8,11,18].includes(width) ? 'an' : 'a'} ${width} by ${height} ${width === height ? 'square' : 'rectangle'}!`]);
+        assert.deepEqual(facts.filter(text => text.startsWith('I am ')), [`I am ${[8,11,18].includes(width) || /^8\d$/.test(width) ? 'an' : 'a'} ${width} by ${height} ${width === height ? 'square' : 'rectangle'}!`]);
         assert.ok(facts.every(text => !text.startsWith('My ')), 'a rectangle must not describe original steps or holes');
         assert.ok(facts.every(text => !/^I am .* cube!$/.test(text)), 'a flattened 27 must not call its current body a cube');
       } else {
@@ -736,8 +1134,8 @@ test('malformed current arrangements omit shape claims instead of reverting to t
 
 test('the character range follows the data and invalid inputs safely fall back to One', () => {
   const highest = CHARACTERS.at(-1).number;
-  assert.equal(highest, 70);
-  assert.equal(CHARACTERS.length, 71);
+  assert.equal(highest, 110);
+  assert.equal(CHARACTERS.length, 111);
   assert.deepEqual(getMathFacts(CHARACTERS.length), getMathFacts(1), 'cast length is not the highest number');
   assert.ok(getMathFacts(highest).includes(`I have ${highest} equal blocks.`));
   assert.deepEqual(getMathFacts(String(highest)), getMathFacts(highest));
@@ -774,8 +1172,8 @@ test('math mode is opt-in, deterministic, and has a safe unknown-number fallback
   const context = Object.freeze({ math: true, emotion: 'curious', place: 'summit', lastText: 'old fact' });
   assert.deepEqual(chooseRemark(20, context, () => .6), chooseRemark(20, context, () => .6));
   assert.deepEqual(chooseRemark(20, context, () => NaN), chooseRemark(20, context, () => 0));
-  assert.deepEqual(getMathFacts(99), getMathFacts(1));
-  assert.deepEqual(chooseRemark(99, { math: true }, () => 0), chooseRemark(1, { math: true }, () => 0));
+  assert.deepEqual(getMathFacts(CHARACTERS.length), getMathFacts(1));
+  assert.deepEqual(chooseRemark(CHARACTERS.length, { math: true }, () => 0), chooseRemark(1, { math: true }, () => 0));
   const ordinary = chooseRemark(20, { emotion: 'curious', place: 'summit' }, () => 0);
   assert.equal(ordinary.kind, undefined);
   assert.match(ordinary.text, /summit|deck/i);

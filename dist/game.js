@@ -1,6 +1,8 @@
 import * as THREE from './vendor/three.module.js';
 import { CHARACTERS, getCharacterMetrics } from './character-data.js';
 import { createCharacter, getCharacterFaceLayout } from './characters3d.js';
+import { createMagicLand, MAGIC_LAND, GRID, inMagicLand, applyMagicInk, magicSky } from './magic-land.js';
+import { mountPlot } from './magic-plot.js';
 import { createTown } from './world3d.js';
 import { WORLD, OBSTACLES, LANDMARKS, FRIEND_STARTS, BUILDINGS } from './world-data.js';
 import { movementVector, moveWithCollisions, nearestOpenPosition, angleLerp, collides } from './navigation.js';
@@ -11,7 +13,9 @@ import { conformGroundMarker } from './ground-marker.js';
 import { toSpokenMath } from './speech.js';
 import { getVoiceProfile } from './voice-profiles.js';
 import { mountCharacterShortcut } from './character-shortcut.js';
-import { getCharacterArrangements, getNextArrangement, createCrazyArrangement, findArrangementPosition } from './arrangements.js';
+import { getCharacterArrangements, createCrazyArrangement, findArrangementPosition } from './arrangements.js';
+import { startingForm, nextPlayForm, playForms } from './play-forms.js';
+import { mountShapeGallery } from './shape-gallery.js';
 import { buildingOccluders, characterVisibilityPoints, resolveCameraClearance, orbitCameraPosition, smoothCameraLift } from './camera-clearance.js';
 
 import { createLandscape } from './terrain.js';
@@ -23,7 +27,7 @@ import { createWaterBall, createWaterBallState, stepWaterBall, pickUpWaterBall, 
 import { createSeaLife } from './sea-life.js';
 import { bodyHeight, stepSwimming, resetSwimming, bodiesOverlap, hasBodyClearance } from './swimming.js';
 import { createUnderwaterGarden, gardenTourWaypoints } from './underwater-garden.js';
-import { createTrainPark, createTrainState, boardTrain, leaveTrain, stepTrain, trainPose, boardingPoint, TRAIN_LANDMARK, TRAIN_PARK, TRAIN_OBSTACLES } from './train-park.js';
+import { createTrainPark, createTrainState, boardTrain, leaveTrain, stepTrain, trainPose, boardingPoint, isAtTrainPark, TRAIN_LANDMARK, TRAIN_OBSTACLES } from './train-park.js';
 import { createAnimalEncounters } from './animal-facts.js';
 import { createTownPets } from './town-pets.js';
 import { createPetAudio } from './pet-sounds.js';
@@ -38,14 +42,15 @@ import { startMountainWalk, walkVelocity } from './mountain-walk.js';
 import { MID_DECK, MID_LANDMARK, SUMMIT_DECK, MOUNTAIN_TRAIL, MOUNTAIN_TRAIL_LANDMARK, SUMMIT_LANDMARK, mountainHeight, isOnMountainRoute, nearestTrailPoint, mountainProgress } from './mountain-route.js';
 
 const ALL_OBSTACLES=[...OBSTACLES,...PARK_OBSTACLES,...FOOTBALL_OBSTACLES,...TERRAIN_OBSTACLES,...TRAIN_OBSTACLES];
-const ALL_PLACES=[...LANDMARKS,PARK_LANDMARK,FOOTBALL_LANDMARK,HILL_LANDMARK,LOOKOUT_LANDMARK,...BRIDGE_LANDMARKS,BEACH_LANDMARK,WATER_PLAY_LANDMARK,UNDERWATER_LANDMARK,MOUNTAIN_LANDMARK,MOUNTAIN_TRAIL_LANDMARK,MID_LANDMARK,SUMMIT_LANDMARK,BASE_LANDMARK,SKY_LANDMARK,TRAIN_LANDMARK];
+const ALL_PLACES=[...LANDMARKS,MAGIC_LAND,PARK_LANDMARK,FOOTBALL_LANDMARK,HILL_LANDMARK,LOOKOUT_LANDMARK,...BRIDGE_LANDMARKS,BEACH_LANDMARK,WATER_PLAY_LANDMARK,UNDERWATER_LANDMARK,MOUNTAIN_LANDMARK,MOUNTAIN_TRAIL_LANDMARK,MID_LANDMARK,SUMMIT_LANDMARK,BASE_LANDMARK,SKY_LANDMARK,TRAIN_LANDMARK];
 const roaming=createRoamingController({obstacles:ALL_OBSTACLES,world:WORLD,shouldStay:p=>shouldStayAtScenicSpot(p)||isInSea(p),dynamicObstacles:player=>townResidents().filter(resident=>bodiesOverlap(player,resident)),destinations:ALL_PLACES.filter(p=>!['hill','lookout','mid-deck','cable-base','sky-deck','summit','mountain-trail','mountains','water-play','seabed','train-park'].includes(p.id))});
 const BRIDGE_IDS=new Set(BRIDGE_LANDMARKS.map(p=>p.id));
 const townCounts={westHouses:BUILDINGS.filter(b=>b.kind==='house'&&b.bank==='west').length,eastHouses:BUILDINGS.filter(b=>b.kind==='house'&&b.bank==='east').length,houses:BUILDINGS.filter(b=>b.kind==='house').length,stores:BUILDINGS.filter(b=>['shop','bakery','cafe'].includes(b.kind)).length,westStores:BUILDINGS.filter(b=>b.bank==='west'&&['shop','bakery','cafe'].includes(b.kind)).length,eastStores:BUILDINGS.filter(b=>b.bank==='east'&&['shop','bakery','cafe'].includes(b.kind)).length};
 const $ = selector => document.querySelector(selector);
 const canvas = $('#world');
 const help = $('#help-dialog'), mapDialog=$('#map-dialog');
-const modalOpen=()=>help.open||mapDialog.open;
+const shapeDialog=$('#shapes-dialog');
+const modalOpen=()=>help.open||mapDialog.open||shapeDialog.open;
 const debug = new URLSearchParams(location.search).get('debug')==='1';
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const errors = [];
@@ -81,10 +86,21 @@ sunlight.shadow.bias = -.0003;
 sunlight.shadow.normalBias = .035;
 scene.add(sunlight, sunlight.target);
 const fillLight = new THREE.DirectionalLight('#d8eaf5', .8); fillLight.position.set(85,25,10); scene.add(fillLight);
+const magicLand=createMagicLand();
+const updatePlot=mountPlot($('#magic-plot'),magicLand,focusGame);
+scene.add(magicLand.root);
 const town = createTown(), landscape=createLandscape(), park=createPark(), football=createFootball(), ballState=createBallState();
 const cable=createCableCar(),cableState=createCableState();
 const riding=()=>cableState.rider!==null;
 let panorama=null;
+let watchingShow=false;
+function watchStage(on) {
+  if(watchingShow===on)return;
+  watchingShow=on;
+  magicLand.setStageView(on);
+  $('#watch-show').textContent=on?'Back to me':'Stage view';
+  $('#watch-show').setAttribute('aria-pressed',String(on));
+}
 scene.add(cable.root);
 cable.update(0,false);
 const waterBall=createWaterBall(), waterBallState=createWaterBallState();
@@ -96,12 +112,13 @@ trainPark.update(trainState,0);
 football.update(ballState,0);
 waterBall.update(waterBallState,0);
 
-const players = CHARACTERS.map((definition,index) => {
-  const model = createCharacter(definition.number);
-  const metrics = getCharacterMetrics(definition.number);
-  const radius = metrics.radius ?? Math.hypot(metrics.width / 2, .5) + .12;
+const players = CHARACTERS.map(({number},index) => {
+  const definition = startingForm(number);
+  const model = createCharacter(number, {definition});
+  const metrics = getCharacterMetrics(definition);
+  const {radius} = metrics;
   const start = nearestOpenPosition(FRIEND_STARTS[index], ALL_OBSTACLES, WORLD, radius);
-  const player = {...definition, definition, formId:'original', formCursor:'original', model, ...start, radius, jump:0, jumpVelocity:0, moving:false, emotion:'happy', moodUntil:0, lastText:'', lastRemarkKind:'', yaw:0};
+  const player = {...definition, ...metrics, definition, formCursor:definition.formId, model, ...start, jump:0, jumpVelocity:0, moving:false, emotion:'happy', moodUntil:0, lastText:'', lastRemarkKind:'', yaw:0};
   model.root.position.set(player.x,groundHeight(player.x,player.z),player.z);
   model.root.userData.playerNumber = definition.number;
   scene.add(model.root);
@@ -116,7 +133,7 @@ const camera = new THREE.PerspectiveCamera(42, 1, .3, 2950);
 const orbit = {yaw:.26, elevation:.64, distance:76, targetDistance:76};
 const cameraOccluders=buildingOccluders(BUILDINGS);
 let cameraLift=0;
-const target = new THREE.Vector3(active.x, 2.1, active.z);
+const target = new THREE.Vector3(active.x, active.height / 2, active.z);
 const raycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 const projection = new THREE.Vector3();
@@ -155,9 +172,12 @@ function miniSVG(definition) {
   const cubes=frontCells.map(cell=>`<rect x="${cell.x}" y="${h-1-cell.y}" width="1" height="1" rx=".035" fill="${cell.color}" stroke="${cell.outline||definition.dark}" stroke-width=".04"/>`).join('');
   const faceLayout=getCharacterFaceLayout(definition.number),cx=w/2+faceLayout.x;
   const eyeY=h+.35-faceLayout.eyeY,mouthY=h+.35-faceLayout.mouthY,eyeSize=faceLayout.size*1.1;
-  const eyes=definition.number===1?[0]:[-faceLayout.gap,faceLayout.gap];
+  const eyes=[1,100].includes(definition.number)?[0]:[-faceLayout.gap,faceLayout.gap];
+  const hero=definition.number===80;
+  const cape=hero?'<path fill="#86194f" d="M 0 2 L -1.15 9 Q4 8 9.15 9 L 8 2 Z"/>':'';
+  const mask=hero?'<path fill="#7d285e" d="M 4 1 L 2.33 .7 L 2.7 1.35 L 2.19 1.7 L 2.94 1.83 L 2.52 2.25 L 4 2 L 5.48 2.25 L 5.06 1.83 L 5.81 1.7 L 5.3 1.35 L 5.67 .7 Z"/><path fill="#b43875" stroke="#76214c" stroke-width=".2" d="M 3.6 4.48 H4.4 L5 5.08 V5.92 L4.4 6.52 H3.6 L3 5.92 V5.08 Z"/><text x="4" y="5.95" fill="white" text-anchor="middle" font-size="1.19" font-weight="900">80</text>':'';
   const face=eyes.map(offset=>`<circle cx="${cx+offset}" cy="${eyeY}" r="${eyeSize}" fill="white" stroke="${definition.dark}" stroke-width=".05"/><circle cx="${cx+offset+.035}" cy="${eyeY+.02}" r="${eyeSize*.52}" fill="#283b36"/>`).join('');
-  return `<svg viewBox="-.2 ${-.1-(depth-1)*.25} ${w+.4+(depth-1)*.4} ${h+.4+(depth-1)*.25}" aria-hidden="true">${depthFaces}${cubes}${face}<path d="M ${cx-.22} ${mouthY} q .22 .2 .44 0" fill="none" stroke="#854352" stroke-width=".07" stroke-linecap="round"/></svg>`;
+  return `<svg viewBox="${hero?-1.2:-.2} ${-.1-(depth-1)*.25} ${w+(hero?2.4:.4)+(depth-1)*.4} ${h+.4+(depth-1)*.25}" aria-hidden="true">${cape}${depthFaces}${cubes}${mask}${face}<path d="M ${cx-.22} ${mouthY} q .22 .2 .44 0" fill="none" stroke="#854352" stroke-width=".07" stroke-linecap="round"/></svg>`;
 }
 for(const definition of CHARACTERS){
   const button=document.createElement('button');button.type='button';button.className='friend-card';button.dataset.number=definition.number;
@@ -179,11 +199,13 @@ function selectFriend(number, initial=false){
   }
   active=next;clearInput();roaming.select(active,time);active.yaw=orbit.yaw-(active.number===27&&active.formId==='original'?.45:0);
   document.querySelectorAll('.friend-card').forEach(button=>button.setAttribute('aria-pressed',String(+button.dataset.number===active.number)));
+  $('#friend-name').classList.toggle('long-name',active.name.length>16);
   $('#friend-name').textContent=active.name;$('#friend-description').textContent=active.description;
   $('#block-count').textContent=`${active.number} ${active.number===1?'cube':'cubes'}`;
   updateShapeInfo();
-  // A broad character needs a slightly wider view; all cubes retain the same world size.
-  fitCharacterView(true);
+  // Switching from a tall tower to One should also bring the camera back in.
+  fitCharacterView();
+  if(initial)orbit.distance=orbit.targetDistance;
   updateMood();currentPlace=null;updateLocation();
   bubbles[0].until=0;petBubble.until=0;blobBubble.until=0;petAudio.stop();$('#inspect-backpack').hidden=active.number!==21;updateBackpackButton();
   if(!initial){remark(active,{math:true});focusGame();}
@@ -198,14 +220,50 @@ function adjacentFriend(step){const index=players.indexOf(active);selectFriend(p
 $('#previous-friend').addEventListener('click',()=>adjacentFriend(-1));
 $('#next-friend').addEventListener('click',()=>adjacentFriend(1));
 
+// The full T cycle is long. Give Eighty's four signature poses direct, visual
+// shortcuts that use the same collision checks and cube data as the keyboard.
+const heroPicker=$('#hero-shapes');
+for(const [index,form] of getCharacterArrangements(80).slice(0,4).entries()){
+  const button=document.createElement('button');
+  button.type='button';
+  button.title=index===0?'Superhero':form.label;
+  button.dataset.form=form.formId;
+  const silhouette=form.cells.map(c=>'M'+c.x+' '+(form.height-1-c.y)+'h1v1h-1Z').join('');
+  button.innerHTML=`<svg viewBox="0 0 ${form.width} ${form.height}" aria-hidden="true"><path fill="currentColor" d="${silhouette}"/></svg>${['Hero','Robot','Dino','Spider'][index]}`;
+  button.addEventListener('click',()=>{
+    if(active.number===80)transformFriend(false,form);
+  });
+  heroPicker.append(button);
+}
+
+const showShapes=mountShapeGallery(shapeDialog, form=>transformFriend(false,form));
+function openShapes(){
+  if(modalOpen()||riding()||trainState.rider!==null||playForms(active.number).length<2)return;
+  clearInput();closeMood();showShapes(active);
+}
+function standTall(){
+  if(active.number>0)transformFriend(false,startingForm(active.number));
+}
+$('#open-shapes').addEventListener('click',openShapes);
+$('#stand-tall').addEventListener('click',standTall);
+shapeDialog.addEventListener('close',focusGame);
+
 function updateShapeInfo(message=''){
-  $('#friend-description').textContent=active.definition.transformed?`Still ${active.number} cubes. ${active.definition.label}.`:active.description;
-  $('#shape-size').textContent=active.number===0?'A floating smile':`${active.width} wide · ${active.height} tall${active.definition.depth>1?` · ${active.definition.depth} deep`:''}`;
-  const shapes=getCharacterArrangements(active.number);
+  const tower=active.number>0&&active.definition===startingForm(active.number);
+  $('#friend-description').textContent=tower&&active.definition.transformed?'Press T to unfold my original design.':active.definition.transformed?`Still ${active.number} cubes. ${active.definition.label}.`:active.description;
+  $('#shape-size').textContent=active.number===0?'A floating smile':active.formId==='spread-wings'?'Wings tilted 45°':`${active.width} wide · ${active.height} tall${active.definition.depth>1?` · ${active.definition.depth} deep`:''}`;
+  heroPicker.hidden=active.number!==80;
+  if(!heroPicker.hidden)for(const button of heroPicker.children){
+    button.setAttribute('aria-pressed',String(button.dataset.form===active.formId));
+  }
+  const shapes=playForms(active.number);
+  $('#form-tools').hidden=shapes.length<2||trainState.rider!==null||riding();
+  $('#stand-tall').setAttribute('aria-pressed',String(tower));
+  $('#open-shapes span').textContent=shapes.length;
   $('#transform-shape').disabled=shapes.length<2;
   $('#crazy-shape').disabled=active.number<3;
-  $('#transform-shape').title=active.number===0?'Zero has no blocks to rearrange.':shapes.length<2?'One has just one 1 × 1 arrangement.':'Change arrangement (T). Funny shapes, rectangles, irregular shapes, then back to the original. Shift+T makes a new crazy shape.';
-  $('#shape-status').textContent=message||(active.number===0?'No blocks to rearrange':active.formId==='original'?'Original shape':active.definition.shapeKind==='rectangle'?`${active.width} × ${active.height} = ${active.number}`:`${active.definition.label} · ${active.number} cubes`);
+  $('#transform-shape').title=active.number===0?'Zero has no blocks to rearrange.':shapes.length<2?'One has just one 1 × 1 arrangement.':'Change shape (T). Choose a shape with G or stand tall with V. Shift+T makes a new crazy shape.';
+  $('#shape-status').textContent=message||(active.number===0?'No blocks to rearrange':tower?`1 × ${active.number} = ${active.number}`:active.formId==='original'?'Original shape':active.definition.shapeKind==='rectangle'?`${active.width} × ${active.height} = ${active.number}`:`${active.definition.label} · ${active.number} cubes`);
 }
 function fitCharacterView(preserve=false){
   if(active.number===28&&active.formId==='original')orbit.elevation=Math.min(orbit.elevation,.32);
@@ -213,7 +271,7 @@ function fitCharacterView(preserve=false){
   const fitted=Math.max(26,visualHeight*2.6,(active.width+2.5)/camera.aspect*2.3);
   orbit.targetDistance=preserve?Math.max(orbit.targetDistance,fitted):fitted;zoom(0);
 }
-function transformFriend(crazy=false){
+function transformFriend(crazy=false,preset=null){
   if(modalOpen()||trainState.rider!==null||riding())return;
   if(crazy&&active.number<3)return;
   let definition;
@@ -224,14 +282,18 @@ function transformFriend(crazy=false){
       definition=createCrazyArrangement(active.number,Math.floor(Math.random()*0x100000000));
       if(signature(definition)!==current)break;
     }
-  }else definition=getNextArrangement(active.number,active.formCursor);
+  }else definition=preset??nextPlayForm(active.number,active.formCursor);
+  if(preset&&definition.formId===active.formId){
+    active.formCursor=active.formId;
+    updateShapeInfo();focusGame();return;
+  }
   if(definition.formId===active.formId&&getCharacterArrangements(active.number).length===1){updateShapeInfo(active.number===0?'Zero has no blocks to rearrange.':'One makes a 1 × 1 square.');return;}
   // Advance the attempted shape even when it does not fit, so another press
   // can reach a narrow rectangle or restore the original body on a small path.
   if(!crazy)active.formCursor=definition.formId;
   const placement=findArrangementPosition(active,definition,{obstacles:walkingObstacles(active),world:WORLD,maxDistance:8,groundHeight,
     canPlace:(position,metrics)=>hasBodyClearance({...active,...definition,...metrics,...position,jump:0},players.filter(p=>p!==active&&p.number!==trainState.rider))});
-  if(!placement){updateShapeInfo(`More room needed for ${definition.width} × ${definition.height}. Press T for the next shape.`);focusGame();return;}
+  if(!placement){updateShapeInfo(`More room needed for ${definition.width} × ${definition.height}. Try an open street or the square.`);focusGame();return;}
   applyShape(definition,placement);
   updateShapeInfo();updateLocation();fitCharacterView();remark(active,{shape:true});tone();focusGame();
 }
@@ -245,10 +307,11 @@ function applyShape(definition,placement){
   roaming.pause(active,time);bubbles[0].until=0;active.lastText='';
 }
 function restoreTravelShape(){
-  const original=getCharacterArrangements(active.number)[0];
-  applyShape(original,{metrics:getCharacterMetrics(original),position:{x:active.x,z:active.z}});
-  active.formCursor=original.formId;
-  updateShapeInfo('Back to the original shape to fit here.');
+  const tower=startingForm(active.number);
+  if(active.definition===tower)return;
+  applyShape(tower,{metrics:getCharacterMetrics(tower),position:{x:active.x,z:active.z}});
+  active.formCursor=tower.formId;
+  updateShapeInfo('Standing tall to fit here.');
 }
 $('#transform-shape').addEventListener('click',()=>transformFriend());
 $('#crazy-shape').addEventListener('click',()=>transformFriend(true));
@@ -268,8 +331,14 @@ function updateMood(){
 function setEmotion(player,emotion,seconds=16){player.emotion=emotion;player.moodUntil=time+seconds;player.model.setEmotion(emotion);if(player===active)updateMood();}
 function closeMood(){$('#mood-menu').hidden=true;$('#mood-toggle').setAttribute('aria-expanded','false');}
 $('#mood-toggle').addEventListener('click',()=>{const open=$('#mood-menu').hidden;$('#mood-menu').hidden=!open;$('#mood-toggle').setAttribute('aria-expanded',String(open));clearInput();});
-const placeIcons={'town-square':'⌘',pond:'≈',park:'☼',football:'⚽',hill:'△',river:'≋',beach:'☀','mountain-trail':'△','cable-base':'🚠','train-park':'🚂'};
-for(const id of ['town-square','pond','park','football','hill','river','beach','mountain-trail','cable-base','train-park']){
+$('#next-show').addEventListener('click',()=>{
+  magicLand.next();updateLocation();focusGame();
+});
+$('#watch-show').addEventListener('click',()=>{
+  watchStage(!watchingShow);focusGame();
+});
+const placeIcons={'magic-land':'✦','town-square':'⌘',pond:'≈',park:'☼',football:'⚽',hill:'△',river:'≋',beach:'☀','mountain-trail':'△','cable-base':'🚠','train-park':'🚂'};
+for(const id of ['town-square','magic-land','pond','park','football','hill','river','beach','mountain-trail','cable-base','train-park']){
   const place=ALL_PLACES.find(item=>item.id===id);if(!place)continue;
   const button=document.createElement('button');button.type='button';button.dataset.place=id;button.innerHTML=`<span aria-hidden="true">${placeIcons[id]}</span>${id==='river'?'River':id==='mountains'?'Mountains':place.name}`;
   button.addEventListener('click',()=>visit(place));$('#destinations').append(button);
@@ -325,7 +394,7 @@ function exitTrain(focus=false){
     const safe=nearestOpenPosition(point,ALL_OBSTACLES,WORLD,rider.radius,canPlace);
     Object.assign(rider,safe,{jump:0,jumpVelocity:0});resetSwimming(rider);rider.model.root.visible=true;rider.model.root.position.set(rider.x,bodyHeight(rider),rider.z);roaming.pause(rider,time);
   }
-  clearInput();activityUntil=0;trainPark.update(trainState,time);if(focus){updateLocation();focusGame();}
+  clearInput();activityUntil=0;trainPark.update(trainState,time);if(rider===active)fitCharacterView(true);if(focus){updateLocation();focusGame();}
 }
 function visit(place){
   if(riding())return;
@@ -341,14 +410,15 @@ function visit(place){
   if(isHike&&active.radius>MID_DECK.entranceWidth/2-.2)restoreTravelShape();
   const findLanding=()=>stationLanding(place,active.radius,p=>!collides(p.x,p.z,ALL_OBSTACLES,WORLD,active.radius)&&canPlace(p));
   let landing=isStation?findLanding():null;
-  if(isStation&&!landing&&active.definition.transformed){
+  if(isStation&&!landing&&active.definition!==startingForm(active.number)){
     restoreTravelShape();
     landing=findLanding();
   }
-  const arrival=place.id==='train-park'?boardingPoint(trainState):place.id==='mountain-trail'?(MOUNTAIN_TRAIL.find(p=>!collides(p.x,p.z,ALL_OBSTACLES,WORLD,active.radius)&&canPlace(p))||place.arrival):place.arrival;
+  const arrival=place.id==='train-park'?boardingPoint({...trainState,riderRadius:active.radius}):place.id==='mountain-trail'?(MOUNTAIN_TRAIL.find(p=>!collides(p.x,p.z,ALL_OBSTACLES,WORLD,active.radius)&&canPlace(p))||place.arrival):place.arrival;
   Object.assign(active,landing??nearestOpenPosition({x:arrival.x,z:arrival.z},ALL_OBSTACLES,WORLD,active.radius,canPlace));
   roaming.pause(active,time);active.jump=0;active.jumpVelocity=0;currentPlace=place;
   const presets={
+    'magic-land':[-.06,.26,166],
     'numberblob-homes':[Math.PI+.3,.4,30],market:[.3,.7,110],'east-market':[.3,.7,110],'orchard-lane':[.3,.64,90],'town-square':[.3,.64,76],pond:[.28,.68,90],park:[0,.48,115],football:[0,.64,70],
     hill:[Math.PI,.64,72],beach:[Math.PI,.45,100],'water-play':[Math.PI,.55,44],seabed:[Math.PI+.3,.32,30],mountains:[0,.43,180],
     'mountain-trail':[.16,.59,78],'mid-deck':[Math.PI+.15,.65,53],summit:[Math.PI,.64,64],
@@ -363,7 +433,8 @@ function visit(place){
   setEmotion(active,place.id==='library'?'curious':'excited',14);remark(active,{place:BRIDGE_IDS.has(place.id)?'river':place.id});updateLocation();focusGame();
 }
 function findPlace(player){
-  if(trainState.rider===player.number||player.x>=TRAIN_PARK.bounds.minX-5&&player.x<=TRAIN_PARK.bounds.maxX+5&&player.z>=TRAIN_PARK.bounds.minZ-3&&player.z<=TRAIN_PARK.bounds.maxZ+5)return TRAIN_LANDMARK;
+  if(inMagicLand(player))return MAGIC_LAND;
+  if(trainState.rider===player.number||isAtTrainPark(player.x,player.z))return TRAIN_LANDMARK;
   if(inWaterPlayArea(player))return waterDepthAt(player)>10?UNDERWATER_LANDMARK:player.z>=WATER_PLAY.shoreZ-1?WATER_PLAY_LANDMARK:BEACH_LANDMARK;
   if(riding() && player===active)return cableState.ascending?BASE_LANDMARK:SKY_LANDMARK;
   if(onDeck(player,SKY_DECK))return SKY_LANDMARK;
@@ -382,14 +453,14 @@ function updateLocation(){
   const place=findPlace(active);
   if(place?.id!==currentPlace?.id){currentPlace=place;}
   $('#location-name').textContent=riding()?'Cable car':place?.name||'Neighborhood lanes';
-  $('#bank-name').textContent=place?.id==='train-park'?'East discovery park':['water-play','seabed'].includes(place?.id)?'Southern Sea':['mountain-trail','mid-deck','summit','sky-deck','cable-base'].includes(place?.id)?'Northern range':active.x<riverX(active.z)?'West bank':'East bank';
+  $('#bank-name').textContent=place?.id==='magic-land'?'West of town':place?.id==='train-park'?'East discovery park':['water-play','seabed'].includes(place?.id)?'Southern Sea':['mountain-trail','mid-deck','summit','sky-deck','cable-base'].includes(place?.id)?'Northern range':active.x<riverX(active.z)?'West bank':'East bank';
   document.querySelectorAll('[data-place]').forEach(button=>button.classList.toggle('active',button.dataset.place===place?.id||(button.dataset.place==='river'&&BRIDGE_IDS.has(place?.id))||(button.dataset.place==='mountain-trail'&&['summit','mid-deck'].includes(place?.id))||(button.dataset.place==='cable-base'&&place?.id==='sky-deck')||(button.dataset.place==='beach'&&['water-play','seabed'].includes(place?.id))));
   updateActivity(place);if(mapDialog.open)townMap.update(active);
 }
 function remark(player,context={}){
   // Only the friend under the user's control speaks; wandering friends stay quiet.
   if(player!==active||riding())return;
-  const next=chooseRemark(player.number,{emotion:player.emotion,lastText:player.lastText,...context,arrangement:player.definition,math:true});
+  const next=chooseRemark(player.number,{emotion:player.emotion,lastText:player.lastText,...context,arrangement:player.definition,math:context.place!=='magic-land'});
   const nearby=Number.isInteger(context.nearbyNumber)&&context.nearbyNumber!==player.number&&players.some(p=>p.number===context.nearbyNumber);
   lastMathMode=nearby?'nearby':'solo';player.lastNearbyNumber=nearby?context.nearbyNumber:null;
   say(player,next.text,'math');
@@ -486,12 +557,12 @@ addEventListener('keydown',()=>petAudio.unlock());
 addEventListener('pagehide',()=>{petAudio.stop();cancelVoice();});
 
 const moves=['w','a','s','d','arrowup','arrowleft','arrowdown','arrowright','z','x'];
-function clearInput(){panorama=null;guidedWalk=null;gardenTour=null;keys.clear();touches.clear();tapUntil.clear();players.forEach(p=>p.moving=false);document.querySelectorAll('[data-move]').forEach(button=>button.classList.remove('active'));}
+function clearInput(){watchStage(false);panorama=null;guidedWalk=null;gardenTour=null;keys.clear();touches.clear();tapUntil.clear();players.forEach(p=>p.moving=false);document.querySelectorAll('[data-move]').forEach(button=>button.classList.remove('active'));}
 addEventListener('keydown',event=>{
   if(event.metaKey||event.ctrlKey||event.altKey)return;
   if(['INPUT','TEXTAREA','SELECT'].includes(event.target.tagName)||event.target.isContentEditable)return;
   const key=event.key.toLowerCase();
-  if(!event.repeat&&key==='m'&&!help.open){event.preventDefault();if(mapDialog.open)mapDialog.close();else openMap();return;}
+  if(!event.repeat&&key==='m'&&!help.open&&!shapeDialog.open){event.preventDefault();if(mapDialog.open)mapDialog.close();else openMap();return;}
   if(modalOpen())return;
   if(riding() && !['q','r','c','+','=','-','_',' '].includes(key)){event.preventDefault();return;}
   if(moves.includes(key)){event.preventDefault();keys.add(key);if(!event.repeat)tapUntil.set(key,time+.075);closeMood();}
@@ -501,16 +572,18 @@ addEventListener('keydown',event=>{
     const digit=+event.code.slice(-1);const number=event.shiftKey?(digit===0?20:digit+10):(digit===0?10:digit);selectFriend(number);
   }
   if(!event.repeat&&key==='k'){remark(active,{math:true});}
+  if(!event.repeat&&key==='v'){event.preventDefault();standTall();}
+  if(!event.repeat&&key==='g'){event.preventDefault();openShapes();}
   if(!event.repeat&&key==='t'){event.preventDefault();transformFriend(event.shiftKey);}
   if(!event.repeat&&key==='e'){const index=EMOTIONS.findIndex(m=>m.id===active.emotion);setEmotion(active,EMOTIONS[(index+1)%EMOTIONS.length].id,25);remark(active);}
-  if(key==='q'||key==='r'){event.preventDefault();trainCameraFollow=false;if(guidedWalk)guidedWalk.autoCamera=false;keys.add(key);if(!event.repeat)orbit.yaw+=(key==='q'?-.12:.12);}
+  if(key==='q'||key==='r'){event.preventDefault();watchStage(false);trainCameraFollow=false;if(guidedWalk)guidedWalk.autoCamera=false;keys.add(key);if(!event.repeat)orbit.yaw+=(key==='q'?-.12:.12);}
   if(!event.repeat&&key==='c')resetCamera();
   if(!event.repeat&&key==='f'){event.preventDefault();if(boardingStation(active))enterCable();else if(findPlace(active)?.id==='train-park'){if(trainState.rider===null)enterTrain();}else playBall();}
   if(!event.repeat&&(key==='+'||key==='='))zoom(-3);
   if(!event.repeat&&(key==='-'||key==='_'))zoom(3);
   if(!event.repeat&&key==='[')adjacentFriend(-1);
   if(!event.repeat&&key===']')adjacentFriend(1);
-  if(key==='escape'){event.preventDefault();panorama=null;exitTrain();gardenTour=null;closeMood();}
+  if(key==='escape'){event.preventDefault();watchStage(false);panorama=null;exitTrain();gardenTour=null;closeMood();}
 });
 mountCharacterShortcut({
   canvas,input:$('#jump-number'),button:$('#jump-to-friend'),status:$('#jump-status'),
@@ -528,8 +601,17 @@ for(const button of document.querySelectorAll('[data-move]')){
 $('#touch-jump').addEventListener('pointerdown',event=>{event.preventDefault();jump();});
 function isDown(...names){return names.some(name=>keys.has(name)||touches.has(name)||(tapUntil.get(name)||0)>time);}
 
-function zoom(delta){orbit.targetDistance=THREE.MathUtils.clamp(orbit.targetDistance+delta,17,330);$('#zoom-label').textContent=`${Math.round(46/orbit.targetDistance*100)}%`;$('#zoom-in').disabled=orbit.targetDistance<=17;$('#zoom-out').disabled=orbit.targetDistance>=330;}
-function resetCamera(){panorama=null;trainCameraFollow=false;if(guidedWalk)guidedWalk.autoCamera=false;orbit.yaw=.26;orbit.elevation=.64;orbit.targetDistance=76;zoom(0);focusGame();}
+function zoom(delta){
+  if(delta)watchStage(false);
+  // A full-height tower may start hundreds of units from the camera.
+  // Cover that distance quickly, retaining fine control close to the face.
+  const step=active.width===1&&active.height>=16?Math.max(1,orbit.targetDistance/40):1;
+  orbit.targetDistance=THREE.MathUtils.clamp(orbit.targetDistance+delta*step,17,330);
+  $('#zoom-label').textContent=`${Math.round(46/orbit.targetDistance*100)}%`;
+  $('#zoom-in').disabled=orbit.targetDistance<=17;
+  $('#zoom-out').disabled=orbit.targetDistance>=330;
+}
+function resetCamera(){watchStage(false);panorama=null;trainCameraFollow=false;if(guidedWalk)guidedWalk.autoCamera=false;orbit.yaw=.26;orbit.elevation=.64;fitCharacterView();focusGame();}
 $('#zoom-in').addEventListener('click',()=>{zoom(-4);focusGame();});$('#zoom-out').addEventListener('click',()=>{zoom(4);focusGame();});
 canvas.addEventListener('wheel',event=>{event.preventDefault();zoom(Math.sign(event.deltaY)*2);},{passive:false});
 canvas.addEventListener('contextmenu',event=>event.preventDefault());
@@ -546,7 +628,7 @@ canvas.addEventListener('pointermove',event=>{
   const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
   if(Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY)>4)suppressClick=true;
   if(guidedWalk)guidedWalk.autoCamera=false;
-  trainCameraFollow=false;orbit.yaw-=dx*.007;orbit.elevation=THREE.MathUtils.clamp(orbit.elevation+dy*.005,.26,1.25);drag.x=event.clientX;drag.y=event.clientY;
+  watchStage(false);trainCameraFollow=false;orbit.yaw-=dx*.007;orbit.elevation=THREE.MathUtils.clamp(orbit.elevation+dy*.005,.26,1.25);drag.x=event.clientX;drag.y=event.clientY;
 });
 function pointerEnd(event){
   if(event.type==='pointerup'&&!riding()&&!panorama&&!suppressClick&&drag){
@@ -623,7 +705,7 @@ function followTrail(direction){
   if(guidedWalk){guidedWalk=null;updateActivity(findPlace(active));focusGame();return;}
   clearInput();
   guidedWalk=startMountainWalk(active,direction);
-  orbit.targetDistance=40;orbit.elevation=.72;zoom(0);updateActivity(findPlace(active));focusGame();
+  orbit.targetDistance=40;orbit.elevation=.72;fitCharacterView(true);updateActivity(findPlace(active));focusGame();
 }
 $('#follow-trail').addEventListener('click',()=>followTrail(1));
 $('#descend-trail').addEventListener('click',()=>followTrail(-1));
@@ -636,8 +718,11 @@ function updateActivity(place){
   $('#board-cable').innerHTML=(id==='sky-deck'?'Ride down':'Ride up')+' <kbd>F</kbd>';
   $('#return-to-station').hidden=atStation;
   $('#back-to-deck').hidden=!panorama;
-  $('#activity').hidden=!isTrain&&!isTrail&&!isCable&&!isWater&&!['park','football','hill','lookout','beach','water-play','mountains','town-square','pond','mountain-trail','summit'].includes(id)&&!BRIDGE_IDS.has(id);
+  $('#magic-actions').hidden=id!=='magic-land';
+  $('#activity').hidden=id!=='magic-land'&&!isTrain&&!isTrail&&!isCable&&!isWater&&!['park','football','hill','lookout','beach','water-play','mountains','town-square','pond','mountain-trail','summit'].includes(id)&&!BRIDGE_IDS.has(id);
   $('#train-actions').hidden=!isTrain;$('#board-train').hidden=aboard;$('#leave-train').hidden=!aboard;$('#find-train').hidden=aboard;
+  heroPicker.hidden=active.number!==80||aboard||riding();
+  $('#form-tools').hidden=active.number<2||aboard||riding();
   $('#transform-shape').disabled=aboard||getCharacterArrangements(active.number).length<2;
   $('#crazy-shape').disabled=aboard||active.number<3;
   $('#garden-tour').hidden=id!=='seabed';$('#garden-tour').textContent=gardenTour?'Stop tour':'Tour garden';
@@ -683,6 +768,10 @@ function updateActivity(place){
       detail='Step off automatically at the station · Hold Space for 2× speed';
     }
   }
+  if(id==='magic-land'){
+    title='✦ '+magicLand.act;
+    detail=`X runs east, Y north and Z up. Each square is ${GRID.unit} blocks.`;
+  }
   if(id==='town-square'){title="Cube Square · Rubik’s cube statue";detail='A colorful cube balances on one corner, spinning at 50° per second.';}
   if(id==='pond'){title='The big duck pond';detail='Follow the shore and say hello to the ducks.';}
 
@@ -692,11 +781,39 @@ function updateActivity(place){
 
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();requestAnimationFrame(keepSelectedCardVisible);}
 addEventListener('resize',resize);resize();selectFriend(27,true);
+// Keep the number legible when a whole tower fits on screen. Only the plaque
+// scales and faces the camera. Its home position includes hats and other props.
+const towerPlaques=new WeakMap();
+function updateTowerPlaques(distance){
+  const unitsPerPixel=2*distance*Math.tan(camera.fov*Math.PI/360)/innerHeight;
+  for(const player of players){
+    if(player.height<16||player.width!==1||player.height!==player.number)continue;
+    const root=player.model.root;
+    if(!towerPlaques.has(root)){
+      const plaque=root.getObjectByName('number '+player.number);
+      towerPlaques.set(root,{plaque,home:plaque.position.y});
+    }
+    const {plaque,home}=towerPlaques.get(root);
+    const size=player===active&&!riding()?THREE.MathUtils.clamp(unitsPerPixel*26,1,8):Math.max(1,player.height*.038);
+    plaque.position.y=home+(size-1)*.62;
+    plaque.scale.setScalar(size);
+    plaque.quaternion.copy(root.quaternion).invert().multiply(camera.quaternion);
+  }
+}
 function updateCamera(dt){
   if(trainState.rider!==null&&trainCameraFollow){const outward=trainPose(trainState).outward;orbit.yaw=angleLerp(orbit.yaw,Math.atan2(outward.x,outward.z),1-Math.exp(-dt*2));}
   if(keys.has('q'))orbit.yaw-=dt*1.25;if(keys.has('r'))orbit.yaw+=dt*1.25;
   const desired=new THREE.Vector3(active.x,trainState.rider===active.number?4:bodyHeight(active)+Math.max(1.4,active.height*.5),active.z);
+  if(trainState.rider===null&&active.width===1&&active.height>=16){
+    // Frame the label with the tower, but center on its face when zoomed in.
+    const overview=THREE.MathUtils.smoothstep(orbit.targetDistance/active.height,1,2.4);
+    desired.y=bodyHeight(active)+THREE.MathUtils.lerp(active.model.root.userData.faceCenter.y,active.height*.58,overview);
+  }
   // Lift scenic framing above the visitor so tall landmarks clear the toolbar.
+  if(inMagicLand(active)) {
+    const lift=THREE.MathUtils.smoothstep(orbit.targetDistance,65,166);
+    desired.y=Math.max(desired.y,30*lift);
+  }
   if(currentPlace?.id==='town-square'&&orbit.targetDistance>=55){desired.y+=4;desired.z-=4;}
   if(currentPlace?.id==='park'&&orbit.targetDistance>=80){desired.y+=11;desired.z-=15;}
   if(BRIDGE_IDS.has(currentPlace?.id)&&orbit.targetDistance>=80){desired.x+=14;desired.y+=2;}
@@ -726,7 +843,9 @@ function updateCamera(dt){
   const position=orbitCameraPosition(target,orbit.yaw,effectiveElevation,distance);
   camera.position.set(position.x,position.y,position.z);
   camera.userData.effectiveElevation=effectiveElevation;
-  if(panorama){
+  if(watchingShow){
+    magicLand.frameStage(camera);
+  }else if(panorama){
     camera.position.copy(panorama);
     const out=orbitCameraPosition(panorama,orbit.yaw,effectiveElevation,-10);
     camera.lookAt(out.x,out.y,out.z);
@@ -748,6 +867,7 @@ function updateCamera(dt){
     camera.lookAt(target);
   }
   camera.updateMatrixWorld();
+  updateTowerPlaques(distance);
   const near=camera.position.y>400?2:.3;
   if(camera.near!==near){camera.near=near;camera.updateProjectionMatrix();}
   const waterBlend=cameraWaterBlend(camera.position);
@@ -757,20 +877,30 @@ function updateCamera(dt){
   scene.fog.color.copy(scene.background);
   scene.fog.near=THREE.MathUtils.lerp(260+skyBlend*865,28,waterBlend);
   scene.fog.far=THREE.MathUtils.lerp(800+skyBlend*1660,170,waterBlend);
+  magicSky(scene,active);
   canvas.dataset.underwater=String(waterBlend>.5);
 }
 function updateBubbles(){
   const pickerTop=$('.friends-panel').getBoundingClientRect().top;
   for(const bubble of bubbles){
-    const visible=!panorama&&!riding()&&time<bubble.until;
+    const visible=!watchingShow&&!panorama&&!riding()&&time<bubble.until;
     if(visible){projection.set(bubble.player.x,trainState.rider===bubble.player.number?8:bubble.player.model.root.position.y+bubble.player.height+1.7,bubble.player.z).project(camera);
       const x=(projection.x*.5+.5)*innerWidth,y=(-projection.y*.5+.5)*innerHeight;
       const inView=projection.z<1&&projection.z>-1&&x>90&&x<innerWidth-90&&y>120&&y<pickerTop-12;
       const minTop=innerHeight<520?118:innerWidth<700?285:145;
       const bubbleY=Math.max(y,minTop+bubble.element.offsetHeight);
-      // Tall friends need their top cubes visible beneath the destination bar.
-      const sideOffset=innerWidth>700&&bubbleY>y+8?Math.min(150,bubble.element.offsetWidth*.65):0;
-      const bubbleX=THREE.MathUtils.clamp(x+sideOffset,120,innerWidth-120);
+      // When the destination bar pushes a bubble down, keep it away from
+      // off-center faces such as the dinosaur's head, even after a camera turn.
+      let bubbleX=x;
+      const half=bubble.element.offsetWidth/2;
+      const root=bubble.player.model.root;
+      if((bubbleY>y+8||bubble.player.height>=16&&bubble.player.width===1||inMagicLand(active)) && innerWidth>700){
+        const face=root.userData.faceCenter;
+        const headX=face?(root.localToWorld(projection.copy(face)).project(camera).x*.5+.5)*innerWidth:x;
+        const direction=inMagicLand(active)||headX>x+12?-1:1;
+        bubbleX=x+direction*(half+34);
+      }
+      bubbleX=THREE.MathUtils.clamp(bubbleX,half+6,innerWidth-half-6);
       bubble.element.classList.toggle('hidden',!inView||bubbleY>pickerTop-8);bubble.element.style.left=`${bubbleX}px`;bubble.element.style.top=`${bubbleY}px`;
     }else bubble.element.classList.add('hidden');
   }
@@ -814,7 +944,7 @@ function animate(timestamp){
     const horizontal=Number(isDown('d','arrowright','right'))-Number(isDown('a','arrowleft','left'));
     const vertical=Number(isDown('s','arrowdown','down'))-Number(isDown('w','arrowup','up'));
     const swimmingInput=Number(isDown('z'))-Number(isDown('x'));
-    if(horizontal||vertical||swimmingInput){panorama=null;guidedWalk=null;gardenTour=null;}
+    if(horizontal||vertical||swimmingInput){watchStage(false);panorama=null;guidedWalk=null;gardenTour=null;}
     let velocity=movementVector(horizontal,vertical,orbit.yaw,keys.has('shift')?9:6);
     if(guidedWalk){
       const walking=walkVelocity(guidedWalk,active,dt,keys.has('shift'));
@@ -840,9 +970,10 @@ function animate(timestamp){
     for(const player of players){
       if(player!==active)stepSwimming(player,0);
       if(!isInSea(player)&&(player.jump>0||player.jumpVelocity>0)){player.jumpVelocity-=18*dt;player.jump=Math.max(0,player.jump+player.jumpVelocity*dt);if(!player.jump)player.jumpVelocity=0;}
-      player.model.root.visible=player.number!==trainState.rider;
+      player.model.root.visible=player.number!==trainState.rider&&!(watchingShow&&inMagicLand(player));
       const feetY=player.number===cableState.rider?passengerPose(cableState).y+.83:bodyHeight(player);
       player.model.root.position.set(player.x,feetY,player.z);player.model.root.rotation.y=player.yaw;
+      applyMagicInk(player.model.root,inMagicLand(player));
       player.model.update(dt,{time:reducedMotion?0:time,moving:player.moving,emotion:player.emotion});
       if(player.moodUntil<time){setEmotion(player,['happy','happy','curious','excited','surprised','sleepy'][Math.floor(Math.random()*6)],18+Math.random()*19);}
     }
@@ -863,13 +994,14 @@ function animate(timestamp){
     stepWaterBall(waterBallState,dt,time);waterBall.update(waterBallState,reducedMotion?0:time);
 
   }else active.moving=false;
+  updatePlot(active,reducedMotion?0:time,reducedMotion||modalOpen()?0:dt);
   updateCamera(dt);
   // An oversized selection ring must never spill over the edge of a cliff.
   const limit=isOnMountainRoute(active.x,active.z)?active.radius/1.02:Infinity;
   const radiusX=Math.min(limit,Math.max(.9,active.width*.57)),radiusZ=Math.min(limit,Math.max(.85,(active.depth||1)*.65));
   conformGroundMarker(selectedRing,{x:active.x,z:active.z,yaw:active.yaw,scaleX:radiusX,scaleZ:radiusZ,offset:.16},groundHeight);
   conformGroundMarker(selectionShadow,{x:active.x,z:active.z,yaw:active.yaw,scaleX:radiusX*.9,scaleZ:radiusZ*.85,offset:.13},groundHeight);
-  selectedRing.visible=selectionShadow.visible=trainState.rider===null&&!riding()&&!panorama;
+  selectedRing.visible=selectionShadow.visible=trainState.rider===null&&!riding()&&!panorama&&!watchingShow;
   const lightHeight=riding()?passengerPose(cableState).y:groundHeight(active.x,active.z);
   sunlight.target.position.set(active.x,lightHeight,active.z);sunlight.position.set(active.x-24,lightHeight+63,active.z-2);
   updateBubbles();renderer.render(scene,camera);
@@ -880,6 +1012,6 @@ function animate(timestamp){
     if(debug){$('#diagnostics').hidden=false;$('#diagnostics').textContent=JSON.stringify({renderer:'WebGL 2 · Three.js r180',fps,drawCalls:renderer.info.render.calls,geometries:renderer.info.memory.geometries,triangles:renderer.info.render.triangles,world:{...townCounts,roadFlowers:town.root.userData.roadFlowers,cabins:park.cabinCount,bridges:BRIDGES.length,riverFrom:RIVER.startZ,riverTo:RIVER.endZ,seaStart:COAST.seaStart,width:WORLD.width,depth:WORLD.depth,minX:WORLD.minX,minZ:WORLD.minZ},ball:{x:+ballState.x.toFixed(2),z:+ballState.z.toFixed(2),speed:+Math.hypot(ballState.vx,ballState.vz).toFixed(2),goals:ballState.goals,kicks:kickCount},waterBall:{x:+waterBallState.x.toFixed(2),y:+waterBallState.y.toFixed(2),z:+waterBallState.z.toFixed(2),vx:+waterBallState.vx.toFixed(2),vz:+waterBallState.vz.toFixed(2),mode:waterBallState.mode,heldBy:waterBallState.heldBy,throws:throwCount},pets:{counts:townPets.counts,greetings:petGreetingCount,lastGreeting:lastPetGreeting,audio:{...petAudio.state,muted},animals:townPets.diagnosticSnapshot()},numberblobs:{count:numberblobs.blobs.length,greetings:blobGreetingCount,lastGreeting:lastBlobGreeting,residents:numberblobs.diagnosticSnapshot()},seaLife:{counts:seaLife.counts},garden:{counts:underwaterGarden.counts,touring:!!gardenTour,waypoint:gardenTour?.index},cable:{...cableState,pose:passengerPose(cableState),hidden:!active.model.root.visible},train:{...trainState,pose:trainPose(trainState),hidden:!active.model.root.visible},trail:guidedWalk?{direction:guidedWalk.direction,index:guidedWalk.index}:null,characters:players.length,hopCount:hopCount,unitCubes:CHARACTERS.reduce((sum,p)=>sum+p.cells.length,0),selected:{number:active.number,x:+active.x.toFixed(2),z:+active.z.toFixed(2),width:active.width,height:active.height,depth:active.depth,form:active.formId,shapeKind:active.definition.shapeKind||'original',shapeLabel:active.definition.label||'Original shape',cubes:active.cells.length,mood:active.emotion,jump:+active.jump.toFixed(2),altitude:+(riding()?passengerPose(cableState).y-.4:bodyHeight(active)).toFixed(3),floor:+groundHeight(active.x,active.z).toFixed(2),swimY:active.swimY,staying:shouldStayAtScenicSpot(active),water:immersionFor(active,active.model.root.userData.visualHeight)},speech:{text:active.lastText,kind:active.lastRemarkKind,spoken:bubbles[0].element.dataset.spoken||'',speaker:active.number,nearbyNumber:active.lastNearbyNumber??null,mathMode:lastMathMode,nextAutomaticAt:nextAutoSpeech,numberEncounters:numberEncounters.state(),voices:!muted,voice:voiceState},roaming:players.filter(p=>p!==active).map(p=>({number:p.number,x:+p.x.toFixed(2),z:+p.z.toFixed(2),moving:p.moving,...roaming.stateFor(p)})),camera:{underwater:cameraWaterBlend(camera.position)>.5,y:+camera.position.y.toFixed(2),yaw:+orbit.yaw.toFixed(2),elevation:+orbit.elevation.toFixed(2),distance:+orbit.distance.toFixed(1)},place:currentPlace?.id,errors},null,2);}
   }
 }
-updateCamera(1);renderer.render(scene,camera);$('#loading').hidden=true;
+updatePlot(active,0,0);updateCamera(1);renderer.render(scene,camera);$('#loading').hidden=true;
 requestAnimationFrame(animate);
 setTimeout(()=>{if(!active.lastText&&!modalOpen()&&!document.hidden){remark(active);if(document.activeElement===document.body)focusGame();}},900);

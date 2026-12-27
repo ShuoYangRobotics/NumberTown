@@ -3,7 +3,7 @@ import { stationFloor, stationTerrain, alpineHeight } from './cable-route.js';
 
 const clamp=value=>Math.max(0,Math.min(1,value));
 const smooth=value=>{const t=clamp(value);return t*t*(3-2*t);};
-export const SUMMIT=Object.freeze({x:177,z:-203,height:300,pathWidth:14,shoulderWidth:16,turns:3,innerRadius:24});
+export const SUMMIT=Object.freeze({x:177,z:-203,height:300,pathWidth:16.6,shoulderWidth:16.4,turns:3,innerRadius:24});
 export const SUMMIT_DECK=Object.freeze({x:SUMMIT.x,z:SUMMIT.z,width:32,depth:28,height:SUMMIT.height,entranceWidth:SUMMIT.pathWidth});
 export const MID_DECK=Object.freeze({x:48,z:-63,width:32,depth:28,height:105,entranceWidth:SUMMIT.pathWidth});
 const halfWidth=SUMMIT.pathWidth/2;

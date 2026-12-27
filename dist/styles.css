@@ -89,3 +89,91 @@
   #cable-actions {flex-direction:column}
   .activity:has(#cable-actions:not([hidden])) {max-width:calc(100% - 24px);padding:8px;gap:6px}
 }
+
+#hero-shapes:not([hidden]){display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:7px;pointer-events:auto}
+#hero-shapes button{border-radius:9px;color:#923767;background:#f9e7ee;font-size:9px;font-weight:700;line-height:1.2;padding:5px 0}
+#hero-shapes svg{display:block;width:22px;height:20px;margin:0 auto 3px}
+#hero-shapes button:hover{background:#f4cddd}
+#hero-shapes button[aria-pressed=true]{color:white;background:#9a386c}
+@media(max-width:700px),(max-height:600px){
+  #hero-shapes:not([hidden]){gap:2px;margin-top:4px}
+  #hero-shapes button{font-size:8px;padding:4px 0}
+  #hero-shapes svg{width:16px;height:15px}
+}
+
+/* Quick access stays inside the existing character card. */
+#form-tools:not([hidden]){display:flex;align-items:stretch;gap:5px;margin-top:5px;pointer-events:auto}
+#form-tools button{display:flex;flex:1;align-items:center;justify-content:center;gap:4px;min-height:29px;color:#486059;font-size:10px;font-weight:700;background:#fffdf6;border:1px solid #d5dec9;border-radius:9px}
+#form-tools button:hover,#form-tools button[aria-pressed=true]{background:#e0efe4;border-color:#a9cbb4}
+#form-tools kbd{min-width:16px;height:16px;font-size:9px}
+#open-shapes span{font-size:9px;color:white;background:#557c63;border-radius:6px;padding:2px 4px}
+#shapes-dialog{width:min(865px,94vw);max-height:89dvh;overflow:hidden;padding:0;border-radius:23px;pointer-events:auto}
+#shapes-dialog[open]{display:flex;flex-direction:column}
+#shapes-dialog header{position:relative;text-align:left;flex:none;padding:23px 26px 19px;border-bottom:1px solid #dbe5cf;background:linear-gradient(110deg,#f5f9e9,#fff7dc)}
+#shapes-dialog .eyebrow{display:block;letter-spacing:.15em;margin:0;color:#607653;font-size:10px;line-height:1.2}
+#shapes-dialog h2{margin:4px 45px 3px 0;font-size:clamp(24px,4vw,32px);line-height:1.2;letter-spacing:-.04em}
+#shapes-dialog .gallery-count{font-size:13px;color:#557147;margin:0}
+#shapes-dialog .dialog-close{border-radius:50%;width:34px;height:34px;background:#fffdf7;color:#53674a;top:22px;right:20px;line-height:1}
+.shape-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:10px;overflow:auto;overscroll-behavior:contain;padding:18px 22px 24px;scrollbar-color:#a9bfa1 transparent}
+.shape-grid button{display:flex;position:relative;flex-direction:column;align-items:center;gap:8px;border-radius:15px;border:1px solid #e3e9d8;background:#fff;box-shadow:0 2px 0 #eff1e3;color:#3a584a;padding:13px 5px 8px;scroll-margin:12px;scroll-snap-align:start}
+.shape-grid button:hover{background:#fff8df;border-color:#ecbd75}
+.shape-grid button:focus-visible{outline:3px solid #5d8f7e;outline-offset:1px}
+.shape-grid button[aria-pressed=true]{background:#ebf7e0;border-color:#78ac6e;box-shadow:inset 0 0 0 1px #78ac6e}
+.shape-grid button[aria-pressed=true]::after{content:"✓";position:absolute;right:5px;top:5px;width:17px;line-height:17px;background:#558c5e;color:white;border-radius:50%;font-size:11px}
+.shape-grid svg{display:block;width:86%;height:79px;overflow:visible}
+.shape-grid span{display:grid;align-items:center;min-height:2.45em;font-size:12px;line-height:1.15;font-weight:700}
+@media(max-width:700px),(max-height:620px){
+  #form-tools button{min-height:25px;padding:2px 3px;font-size:9px;gap:2px}
+  #shapes-dialog header{padding:14px 18px}
+  #shapes-dialog .dialog-close{top:12px;right:12px}
+  .shape-grid{padding:12px;gap:7px;grid-template-columns:repeat(auto-fill,minmax(90px,1fr))}
+  .shape-grid svg{height:62px}
+  .shape-grid span{font-size:10px}
+}
+@media(max-height:570px){
+  .friend-info{max-height:calc(100dvh - 220px);overflow:auto;pointer-events:auto}
+  #hero-shapes svg{display:none}
+}
+
+/* The graph uses screen north so turning the camera never flips the signs. */
+#magic-plot{position:absolute;top:214px;right:24px;width:172px;background:linear-gradient(165deg,#181831f5,#2f2456f2);border:1px solid #b2a1ff8c;border-radius:18px;text-align:center;padding:14px 9px 10px;color:white;box-shadow:0 10px 32px #1208303d}
+#magic-plot .plot-heading{text-transform:uppercase;letter-spacing:.13em;font-size:9px;font-weight:800;color:#d8cfff}
+#my-point{display:block;font-size:21px;line-height:1.4;font-variant-numeric:tabular-nums}
+#magic-plot svg{display:block;width:100%}
+#magic-plot .plot-key{font-size:11px;font-weight:650;margin-bottom:9px}
+.plot-key b{color:#55f1dc}.plot-key b+b{color:#ffd175}
+#plot-resize,#magic-actions button{font-weight:700;font-size:11px;border-radius:10px;color:#473273;padding:8px 11px;background:#ede8ff;white-space:nowrap}
+#plot-resize{color:white;background:#ffffff1c;width:100%}
+#magic-actions{display:flex;gap:6px}
+#magic-actions #next-show{color:white;background:#6845bc}
+#magic-actions button:hover,#plot-resize:hover{background:#9765e3;color:white}
+#magic-plot.enlarged{width:min(380px,45vw,calc(100dvh - 350px));min-width:170px}
+.in-magic .sky-shade{background:linear-gradient(#131232fa,transparent)}
+.in-magic .brand h1,.in-magic .brand h1 span,.in-magic .brand p,.in-magic .location-tag,.in-magic .location-tag *{color:white}
+.in-magic .friend-card .mini{filter:grayscale(1)}
+.in-magic .activity{max-width:min(540px,calc(100vw - 24px))}
+.in-magic .destinations [data-place="magic-land"]{background:#563d8d;color:white}
+@media(max-width:800px),(max-height:660px){
+  #magic-plot{top:204px;right:12px;width:128px;padding:8px;border-radius:13px}
+  #my-point{font-size:16px}
+  #magic-plot .plot-heading,#magic-plot .plot-key{font-size:9px}
+  #magic-actions button,#plot-resize{padding:6px;font-size:10px}
+}
+@media(max-width:540px),(max-height:580px){
+  #magic-plot{top:157px;right:9px;width:106px;padding:6px}
+  #magic-plot:not(.enlarged) .plot-heading,#magic-plot:not(.enlarged) .plot-key{display:none}
+  #my-point{font-size:13px}
+  #magic-plot.enlarged{min-width:186px}
+  .in-magic .activity{gap:7px}
+  .in-magic #activity-detail{display:none}
+}
+@media(max-height:520px){
+  #magic-plot{top:100px;right:12px}
+  #magic-plot:not(.enlarged) svg{display:none}
+  #magic-plot.enlarged{top:48px}
+}
+
+/* Give three-digit names two balanced lines in the compact explorer card. */
+.friend-info h2.long-name{font-size:22px;line-height:1.15;text-wrap:balance}
+@media(max-width:960px){.friend-info h2.long-name{font-size:20px}}
+@media(max-width:700px),(max-height:620px){.friend-info h2.long-name{font-size:16px}}

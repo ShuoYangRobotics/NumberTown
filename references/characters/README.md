@@ -45,6 +45,36 @@ For the three characters missing from these images, supplementary appearance ref
 
 The lineup guides the main silhouettes. The other sheets show variations such as Sixty-Two’s calendar rings, Sixty-Three’s rainbow band and Sixty-Seven’s turrets. The game counts the colored cubes, including the accents, in every form.
 
+## Seventy-One through Eighty
+
+- [Lineup](71-80-lineup.png)
+- Eighty as a [superhero](80-superhero.png), [robot](80-robot.png), [dinosaur](80-dinosaur.png), and [spider](80-spider.png)
+
+Seventy-Three’s illustrated design has folded wings. The next transformation recreates the angled wings in the lineup. Eighty’s three shapes after Hero use the supplied silhouettes, with the same 80 face-connected cubes in each one.
+
+## Eighty-One through Ninety
+
+- [Lineup](81-90-lineup.png)
+- [Eighty-One’s 9 × 9 square](81-square.png)
+- [Eighty-Four’s 7 × 12 rectangle](84-rectangle.png)
+
+These are the illustrated forms available after the initial tower. The picture shapes and 3D builds are original game arrangements.
+
+## Ninety-One through One Hundred
+
+- [Lineup](91-100-lineup.png)
+- [Alternate designs](91-100-alternate.png)
+- [Poses](91-100-poses.png)
+
+Compare the [illustrated forms in the game](../../docs/screenshots/ninety-one-to-one-hundred.jpg) with the [next transformations](../../docs/screenshots/nineties-transformations.jpg). Ninety-Nine leaves one corner of a 10 × 10 square empty. One Hundred fills the square with 100 red cubes.
+
+## One Hundred and One through One Hundred and Ten
+
+- [Lineup](101-110-lineup.png)
+- [Alternate designs](101-110-alternate.png)
+
+The [illustrated designs](../../docs/screenshots/101-110.jpg) use the lineup and the six purple blocks from the alternate view of 106. Look for 107’s rainbow on the right and 109’s plus in the [first transformations](../../docs/screenshots/101-110-shapes.jpg).
+
 ## Earlier attachments no longer on disk
 
 - 01-05: `codex-clipboard-ba18e5d7-1545-4197-8d77-4c1205c7602f.png`

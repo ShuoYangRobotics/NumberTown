@@ -1,5 +1,6 @@
 /** Pure, local dialogue: no timers, browser APIs, or network services. */
 import { CHARACTERS } from './character-data.js';
+import { getCharacterArrangements } from './arrangements.js';
 import { getMathConversationFacts } from './math-conversations.js';
 export { getMathConversationFacts } from './math-conversations.js';
 
@@ -581,9 +582,330 @@ const PERSONAL = {
     sleepy: ['I’m counting rainbow colors instead of sheep.'],
     sad: ['Can we share my rainbow on this cloudy day?'],
   },
+  71: {
+    happy: ['I’m Seventy-One! Spot my extra red block!', 'I’m one little hop past seventy!', 'My rainbow has room for one more red block.'],
+    excited: ['Seven tens and one more! Go, Seventy-One!'],
+    curious: ['Can you find the extra red block in my rainbow?'],
+    surprised: ['Oh! My red block bounced right over the rainbow!'],
+    sleepy: ['Just one more rainbow before I fall asleep.'],
+    sad: ['My rainbow feels a little cloudy today.'],
+  },
+  72: {
+    happy: ['Seventy-Two is ready for the ball!', 'My pink glasses are perfect for a party!', 'Eight teams of nine make seventy-two!'],
+    excited: ['Glasses on! Time for a dance in pairs!'],
+    curious: ['Can you count to seventy-two by eights?'],
+    surprised: ['Oh! My glasses slipped down my nose!'],
+    sleepy: ['I’ll put my glasses away for the night.'],
+    sad: ['My glasses are all misty. I need a hug.'],
+  },
+  73: {
+    happy: ['Seventy-Three loves to spread those wings!', 'I can make a rainbow butterfly!', 'Seven tens and three make seventy-three!'],
+    excited: ['Wings wide! Let’s catch the breeze!'],
+    curious: ['Do my butterfly wings match?'],
+    surprised: ['Whoosh! Did my wings just flutter?'],
+    sleepy: ['Time to fold my wings and rest.'],
+    sad: ['My wings feel heavy today. Can we walk?'],
+  },
+  74: {
+    happy: ['Seventy-Four is growing a little garden!', 'Four green blocks can make a little square.', 'Two rows of thirty-seven make seventy-four!'],
+    excited: ['Four green sprouts! My garden is growing!'],
+    curious: ['How many green blocks make a two by two square?'],
+    surprised: ['Oh! A tiny green shoot just popped up!'],
+    sleepy: ['Let’s tuck the garden in for the night.'],
+    sad: ['Will you water the garden with me today?'],
+  },
+  75: {
+    happy: ['Seventy-Five has a pie to share!', 'Three quarters of a hundred make seventy-five.', 'Let’s cut a pie into four equal slices!'],
+    excited: ['Hooray! Time for a pie picnic!'],
+    curious: ['One quarter of my pie is gone. How many quarters are left?'],
+    surprised: ['Wow! Three lots of twenty-five make seventy-five!'],
+    sleepy: ['I’m dreaming of a warm apple pie.'],
+    sad: ['Would you share a slice of pie with me?'],
+  },
+  76: {
+    happy: ['Seventy-Six is ready for a spin!', 'Let’s spin all the colors of the rainbow!', 'Four groups of nineteen make seventy-six!'],
+    excited: ['Give me a spin! Watch my rainbow whirl!'],
+    curious: ['What colors can you spot when I spin?'],
+    surprised: ['Whoa! That spin made me dizzy!'],
+    sleepy: ['Just one slow spin, then I’ll say goodnight.'],
+    sad: ['Will you hold my hand while I try another spin?'],
+  },
+  77: {
+    happy: ['Seventy-Seven here! Two sevens in my name!', 'Eleven groups of seven make seventy-seven!', 'Can you count my rainbow colors?'],
+    excited: ['Seven tens and seven more! Double seven!'],
+    curious: ['Which seven in my name stands for seven tens?'],
+    surprised: ['Wow! I see sevens everywhere!'],
+    sleepy: ['Seven little yawns, then seven more.'],
+    sad: ['My rainbow could use a little sunshine.'],
+  },
+  78: {
+    happy: ['Seventy-Eight loves climbing stairs!', 'I can build twelve rainbow steps!', 'Six rows of thirteen make seventy-eight.'],
+    excited: ['Up the rainbow steps! Race you to the top!'],
+    curious: ['How many blocks do I need for twelve steps?'],
+    surprised: ['Oh! I missed a step!'],
+    sleepy: ['I’ll sit on the bottom step for a little rest.'],
+    sad: ['Those steps look high. Can we climb together?'],
+  },
+  79: {
+    happy: ['Seventy-Nine is looking for treasure!', 'Seven tens and nine make seventy-nine!', 'I’ll bring my lamp on our treasure hunt.'],
+    excited: ['Treasure hunters, follow my lamp!'],
+    curious: ['Could there be treasure under that rock?'],
+    surprised: ['Oh! My lamp caught a little golden sparkle!'],
+    sleepy: ['Time to turn off my lamp and dream of gold.'],
+    sad: ['I lost my treasure map. Will you help me look?'],
+  },
+  80: {
+    happy: ['Eighty to the rescue!', 'My superhero power is changing shape!', 'A robot, a dinosaur, a spider. Always eighty blocks!'],
+    excited: ['Cape ready! Eighty is on the way!'],
+    curious: ['What superhero shape should I try next?'],
+    surprised: ['Great pink capes! Did you see that?'],
+    sleepy: ['My cape makes a cozy blanket.'],
+    sad: ['Even a superhero needs a helping hand sometimes.'],
+  },
+  81: {
+    happy: ['Eighty-One here! I can make a square!', 'Nine rows of nine make my square.', 'Can you spot the red block in my square?'],
+    excited: ['Nine times nine! Let’s make a giant square!'],
+    curious: ['Where will my red block go when I make a square?'],
+    surprised: ['Oh! My square fits exactly, corner to corner!'],
+    sleepy: ['Counting nine rows of nine makes me yawn.'],
+    sad: ['Let’s sit together in the town square for a bit.'],
+  },
+  82: {
+    happy: ['Eighty-Two loves a bow tie!', 'Two orange blocks make a tiny pair.', 'I can split into two equal groups of forty-one.'],
+    excited: ['Two steps, a twirl, and a bow!'],
+    curious: ['Could you fold my bow tie into two equal halves?'],
+    surprised: ['Oh! Two orange blocks peeked out!'],
+    sleepy: ['Time to untie my bow and put my feet up.'],
+    sad: ['My bow came undone. Can we tie it together?'],
+  },
+  83: {
+    happy: ['Eighty-Three welcomes you to the castle!', 'A crown for every friend!', 'I can make a crown with three golden tips.'],
+    excited: ['Crown parade! Follow me to the castle!'],
+    curious: ['Can you count the points on my crown?'],
+    surprised: ['Goodness! A bird just landed on my crown!'],
+    sleepy: ['I’ll set my crown beside my pillow.'],
+    sad: ['Even with a crown, I can feel a little small.'],
+  },
+  84: {
+    happy: ['Eighty-Four is looking for lucky leaves!', 'Four green blocks for a lucky clover.', 'Seven days a week for twelve weeks. That’s eighty-four days!'],
+    excited: ['I found a clover with four leaves!'],
+    curious: ['How many days are in twelve weeks?'],
+    surprised: ['Oh! A fourth leaf on that clover!'],
+    sleepy: ['A soft bed of clover sounds lovely.'],
+    sad: ['Will you help me find my lucky clover?'],
+  },
+  85: {
+    happy: ['Eighty-Five is watching for whales!', 'I count stars in fives.', 'Seventeen groups of five make eighty-five.'],
+    excited: ['Splash! A whale just waved its tail!'],
+    curious: ['Can you count my stars in fives?'],
+    surprised: ['Oh! A whale spout as high as a house!'],
+    sleepy: ['Five little stars to light my way home.'],
+    sad: ['I wish I could hear a whale call back.'],
+  },
+  86: {
+    happy: ['Eighty-Six is ready to play!', 'Pick a button and let’s play!', 'Six purple blocks make three pairs.'],
+    excited: ['Ready, set, play! It’s your turn!'],
+    curious: ['How many pairs can we make with six buttons?'],
+    surprised: ['Oh! What did that purple button do?'],
+    sleepy: ['Where’s the pause button? I need a nap.'],
+    sad: ['I missed a turn. Can we play again?'],
+  },
+  87: {
+    happy: ['Eighty-Seven paints with a rainbow!', 'Pick a paint color for my next picture.', 'I can paint a rainbow with seven colors.'],
+    excited: ['Let’s paint a rainbow all the way across town!'],
+    curious: ['What happens if we mix blue and yellow paint?'],
+    surprised: ['Oops! A drop of paint on my nose!'],
+    sleepy: ['Time to wash my paintbrush and rest.'],
+    sad: ['My paint spilled. Could you help me clean up?'],
+  },
+  88: {
+    happy: ['Eighty-Eight, the double eight!', 'Two eights side by side. The first stands for eighty!', 'I can make an octopus with eight arms.'],
+    excited: ['Eight big waves from an octopus!'],
+    curious: ['Which eight in my name stands for eight tens?'],
+    surprised: ['An octopus just shook all my hands!'],
+    sleepy: ['That sleepy octopus needs eight little blankets.'],
+    sad: ['An eight-arm hug would help me feel better.'],
+  },
+  89: {
+    happy: ['Eighty-Nine is catching snowflakes!', 'Nine gray blocks make a little square.', 'I’m just one step away from ninety.'],
+    excited: ['Snowflakes! Let’s catch them as they fall!'],
+    curious: ['Can you find a little square in my snowflake?'],
+    surprised: ['Oh! A snowflake melted on my nose!'],
+    sleepy: ['Soft snowflakes are drifting down. Yawn!'],
+    sad: ['My snowflake melted. Let’s catch another.'],
+  },
+  90: {
+    happy: ['Ninety keeps watch at the lighthouse!', 'Nine tens make ninety.', 'Ten more blocks and I’d be a hundred!'],
+    excited: ['Lighthouse on! I can see a boat!'],
+    curious: ['Can you count to ninety in tens?'],
+    surprised: ['Oh! That boat flashed back at my lighthouse!'],
+    sleepy: ['The lighthouse can shine while I rest.'],
+    sad: ['The lighthouse is lonely. Will you stay a while?'],
+  },
+  91: {
+    happy: ['Ninety-One tips a top hat to you!', 'Count thirteen steps with me!', 'Seven groups of thirteen make ninety-one.'],
+    excited: ['Top hat on! Let’s hop up the steps!'],
+    curious: ['How many blocks make a staircase with thirteen steps?'],
+    surprised: ['Whoops! My top hat nearly blew away!'],
+    sleepy: ['Thirteen steps to bed. One, two... yawn.'],
+    sad: ['Will you sit on the steps with me?'],
+  },
+  92: {
+    happy: ['Ninety-Two keeps a notebook of number tricks.', 'My pencil can draw a pair of wings.', 'I can split into two groups of forty-six!'],
+    excited: ['Pencils ready! I’ve got a new idea!'],
+    curious: ['What would you draw in my notebook?'],
+    surprised: ['Oh! I drew two wings that match!'],
+    sleepy: ['I’ll close my notebook and rest my eyes.'],
+    sad: ['I broke my pencil. Can I borrow yours?'],
+  },
+  93: {
+    happy: ['Ninety-Three gives you three cheers!', 'Three yellow blocks brighten my day.', 'I can make three groups of thirty-one.'],
+    excited: ['Three cheers for our team! Hip, hip, hooray!'],
+    curious: ['Can you spot my three yellow blocks?'],
+    surprised: ['Oh! A splash of water on my red sash!'],
+    sleepy: ['My mittens make such soft pillows.'],
+    sad: ['I’ve lost a mitten. Will you help me look?'],
+  },
+  94: {
+    happy: ['Ninety-Four grows flowers by the fort.', 'Four green blocks for a tiny garden!', 'Two groups of forty-seven make ninety-four.'],
+    excited: ['Let’s plant flowers by every tower!'],
+    curious: ['How many flowers would fit beside our fort?'],
+    surprised: ['Look! A flower grew right between the stones!'],
+    sleepy: ['My flowers have folded up for the night.'],
+    sad: ['My flower looks droopy. Let’s get it some water.'],
+  },
+  95: {
+    happy: ['Ninety-Five is off to the sea!', 'Five more blocks would make a hundred!', 'Five groups of nineteen make ninety-five.'],
+    excited: ['Starfish hunt! Let’s look in the rock pools.'],
+    curious: ['How many arms can you count on my starfish?'],
+    surprised: ['Oh! A little starfish under that rock!'],
+    sleepy: ['The sound of the sea is making me sleepy.'],
+    sad: ['Could we sit by the sea for a while?'],
+  },
+  96: {
+    happy: ['Ninety-Six is friends with the bees!', 'I can make six groups of sixteen.', 'Six sides make a hexagon. Just like a honeycomb cell!'],
+    excited: ['Hooray! A honeycomb full of tiny rooms!'],
+    curious: ['Can you count the sides of a honeycomb cell?'],
+    surprised: ['Bzz! A bee just flew past my nose!'],
+    sleepy: ['The bees are quiet. I might take a nap.'],
+    sad: ['The bees flew home. Shall we walk together?'],
+  },
+  97: {
+    happy: ['Ninety-Seven loves a breezy day!', 'I can fly a rainbow kite.', 'Seven colors for my rainbow!'],
+    excited: ['Up, up, up goes my rainbow kite!'],
+    curious: ['Which way will my kite fly today?'],
+    surprised: ['My kite flew higher than the rooftops!'],
+    sleepy: ['Time to roll up my kite string.'],
+    sad: ['My kite is stuck. Can we untangle it?'],
+  },
+  98: {
+    happy: ['Ninety-Eight is watching butterflies!', 'Eight pink spots for my butterfly!', 'Two groups of forty-nine make ninety-eight.'],
+    excited: ['Let’s flutter like butterflies!'],
+    curious: ['Can you find all eight pink spots?'],
+    surprised: ['A butterfly landed on my eyebrow!'],
+    sleepy: ['The butterflies have folded their wings. So will I.'],
+    sad: ['I miss my butterfly friends. Will they come back?'],
+  },
+  99: {
+    happy: ['Ninety-Nine! Just one more to a hundred!', 'One nine stands for nine tens. The other stands for nine.', 'Eleven groups of nine make ninety-nine.'],
+    excited: ['Nine tens and nine more! That’s me!'],
+    curious: ['Where would one more block go to make a hundred?'],
+    surprised: ['Did you see that giant nine?'],
+    sleepy: ['Nine little yawns, then off to bed.'],
+    sad: ['I wish One were here. Together we’d make a hundred!'],
+  },
+  100: {
+    happy: ['One Hundred! Let’s count by tens together.', 'Ten rows of ten make my big red square.', 'I can build a castle with a hundred blocks!'],
+    excited: ['A hundred cheers! We made it to three digits!'],
+    curious: ['How many tens fit in a hundred?'],
+    surprised: ['A whole hundred blocks in one shape!'],
+    sleepy: ['I’ll count back from a hundred. Yawn!'],
+    sad: ['Even a hundred blocks need a friend sometimes.'],
+  },
+  101: {
+    happy: ['One Hundred and One tips a graduation cap!', 'Read 101 backwards. It’s still 101!', 'One more than a hundred. That’s me!'],
+    excited: ['Caps in the air! We counted past a hundred!'],
+    curious: ['Can you find the zero between my two ones?'],
+    surprised: ['Oh! My graduation cap nearly flew away!'],
+    sleepy: ['I’ll pull my cap down over my eyes.'],
+    sad: ['I wish I had a friend to count past a hundred with.'],
+  },
+  102: {
+    happy: ['One Hundred and Two loves a good story.', 'I can make two pages of fifty-one blocks.', 'Two orange blocks mark my place in the story.'],
+    excited: ['Turn the page! Here comes the best part!'],
+    curious: ['What would you draw on my two pages?'],
+    surprised: ['A secret page tucked inside the book!'],
+    sleepy: ['Just one more bedtime story, please.'],
+    sad: ['Will you read me a story to cheer me up?'],
+  },
+  103: {
+    happy: ['One Hundred and Three has the microphone!', 'Three yellow blocks, three bright buttons!', 'I’ll count to three and you say hello.'],
+    excited: ['Three cheers for our next speaker!'],
+    curious: ['Who wants a turn with my microphone?'],
+    surprised: ['Did my microphone just pick up an echo?'],
+    sleepy: ['I can whisper into the microphone.'],
+    sad: ['Sometimes I feel shy speaking into a microphone.'],
+  },
+  104: {
+    happy: ['I’m One Hundred and Four. Watch my cape!', 'Four green blocks for my magic hat!', 'I can make four groups of twenty-six.'],
+    excited: ['A wave of my cape and the trick begins!'],
+    curious: ['Can you guess what’s inside my hat?'],
+    surprised: ['My magic hat is full of carrots!'],
+    sleepy: ['My cape makes a cozy blanket.'],
+    sad: ['I’ll try my hat trick again tomorrow.'],
+  },
+  105: {
+    happy: ['One Hundred and Five is ready to climb!', 'I can build fourteen steps.', 'Five blue blocks for the top of my stairs!'],
+    excited: ['Race you to the top of my staircase!'],
+    curious: ['How high is the last of my fourteen steps?'],
+    surprised: ['I counted fifteen rainbow badges!'],
+    sleepy: ['I’ll sit on the bottom step for a little rest.'],
+    sad: ['One small step at a time. Will you come too?'],
+  },
+  106: {
+    happy: ['One Hundred and Six is on the starting line!', 'My racing number is 106.', 'Two laps of fifty-three blocks make my race.'],
+    excited: ['Ready, set, race!'],
+    curious: ['How many laps shall we race today?'],
+    surprised: ['A photo finish! Who won the race?'],
+    sleepy: ['Time for a pit stop after that race.'],
+    sad: ['I missed the starting whistle. Can we race again?'],
+  },
+  107: {
+    happy: ['One Hundred and Seven shines like a rainbow!', 'Seven colors light up my day.', 'A hundred blocks and seven more make me!'],
+    excited: ['Watch the rainbow flash from red to violet!'],
+    curious: ['Which rainbow color would you pick?'],
+    surprised: ['Two rainbows! That makes fourteen bands of color.'],
+    sleepy: ['My rainbow is fading into the night.'],
+    sad: ['I’m waiting for a rainbow after the rain.'],
+  },
+  108: {
+    happy: ['One Hundred and Eight keeps time!', 'My sand timer counts down for you.', 'I can put my eight pink blocks in two groups of four.'],
+    excited: ['Flip my timer! Let the countdown begin!'],
+    curious: ['How much sand is left in my timer?'],
+    surprised: ['Time’s up already?'],
+    sleepy: ['I’ll count grains of sand until I fall asleep.'],
+    sad: ['I wish we had more time together.'],
+  },
+  109: {
+    happy: ['One Hundred and Nine gives you a big plus!', 'Nine gray blocks make a little square.', 'One more block and I’ll have eleven tens.'],
+    excited: ['Let’s add nine more to a hundred!'],
+    curious: ['What number comes just before eleven tens?'],
+    surprised: ['Plus nine, and I’m one away from eleven tens!'],
+    sleepy: ['I’ll count my nine gray blocks once more.'],
+    sad: ['I could use a hug. Plus one more.'],
+  },
+  110: {
+    happy: ['One Hundred and Ten is here, whiskers and all!', 'Eleven groups of kittens, ten in each!', 'A hundred plus ten makes me!'],
+    excited: ['My boots are ready for a big adventure!'],
+    curious: ['How many tens do I need to make a hundred and ten?'],
+    surprised: ['By my whiskers! Was that a mouse?'],
+    sleepy: ['Boots off. Time for a catnap.'],
+    sad: ['My whiskers droop when I miss my friends.'],
+  },
 };
 
 const CHARACTER_NUMBERS = new Set(CHARACTERS.map(character => character.number));
+const MAX_NAME_LENGTH = Math.max(...CHARACTERS.map(character => character.name.length));
 const characterNumber = number => {
   const value = typeof number === 'number' || typeof number === 'string' && number.trim() !== '' ? Number(number) : NaN;
   return Number.isInteger(value) && CHARACTER_NUMBERS.has(value) ? value : 1;
@@ -620,7 +942,57 @@ function measureArrangement(number, definition) {
   return { width, height, depth, cells, minX, minY, has, connected: reached.size === number };
 }
 
-const article = width => [8, 11, 18].includes(width) ? 'an' : 'a';
+const article = width => [8, 11, 18].includes(width) || (width >= 80 && width < 90) ? 'an' : 'a';
+
+const SPECIAL_SHAPE_FACTS = new Map([
+  ['73:spread-wings', 'Wings wide! I still have 70 + 3 = 73 blocks.'],
+  ['80:robot', 'Robot power! Count the 10 blocks across my shoulders.'],
+  ['80:dinosaur', 'Roar! My dinosaur jaws have 5 + 5 = 10 blocks.'],
+  ['80:spider', 'Spider power! I have 4 + 4 = 8 legs.'],
+  ['80:lightning', 'Zap! My lightning bolt is 14 blocks tall.'],
+  ['80:shield', 'Shield up! My shield is 10 blocks wide.'],
+  ['80:jet', 'Rescue jet! My wings stretch 11 blocks across.'],
+  ['80:digits', 'I made an 8 and a 0 with 80 blocks!'],
+  ['81:star', 'Twinkle! My star has 80 pink blocks and 1 red block.'],
+  ['82:bow-tie', 'My bow tie has two equal halves. 41 + 41 = 82!'],
+  ['83:crown', 'Count the 3 golden tips of my crown. 80 + 3 = 83!'],
+  ['84:clover', 'Lucky me! My clover has 4 leaves and 4 green blocks.'],
+  ['85:whale', 'Splash! My whale spouts 5 blue blocks. 80 + 5 = 85!'],
+  ['86:gamepad', 'Can you find all 6 purple buttons on my controller?'],
+  ['87:palette', 'I have 7 paint colors on my palette. 80 + 7 = 87!'],
+  ['88:octopus', 'My octopus can wave 4 pairs of arms. 4 × 2 = 8!'],
+  ['89:snowflake', 'My snowflake hides a 3 by 3 square. 3 × 3 = 9!'],
+  ['90:lighthouse', 'My lighthouse has 9 groups of 10 blocks. 9 × 10 = 90!'],
+  ['92:angel-wings', 'Each wing has 46 blocks. 46 + 46 = 92!'],
+  ['93:trident', 'Count the 3 tips of my trident. 90 + 3 = 93!'],
+  ['94:fort', 'My fort has 4 towers. 90 + 4 = 94!'],
+  ['95:starfish', 'My starfish has 5 arms. 90 + 5 = 95!'],
+  ['96:honeycomb', 'Count 6 openings in my honeycomb. 90 + 6 = 96!'],
+  ['97:kite', 'My kite has 7 rainbow blocks. 90 + 7 = 97!'],
+  ['98:butterfly-spots', 'My butterfly has 8 pink spots. 90 + 8 = 98!'],
+  ['99:giant-nine', 'My giant 9 hides a 3 by 3 square. 3 × 3 = 9!'],
+  ['100:hundred', 'A 1 and two zeros! I made 100 with 100 blocks.'],
+  ['101:giant-101', 'Read my digits from either end. They spell 101 both ways!'],
+  ['102:storybook', 'My book has 51 blocks on each page. 51 + 51 = 102!'],
+  ['103:microphone', 'My microphone has 3 gold buttons. 100 + 3 = 103!'],
+  ['104:magic-hat', 'Find 4 green blocks on my magic hat. 100 + 4 = 104!'],
+  ['105:cyan-row', 'I topped a hundred square with 5 blue blocks. 100 + 5 = 105!'],
+  ['106:racer', 'My race car has 100 blocks plus 6 purple ones. 100 + 6 = 106!'],
+  ['107:rainbow-edge', 'Can you count the 7 colors down my side? 100 + 7 = 107!'],
+  ['108:sand-timer', 'My timer has 2 columns of 4 pink blocks. 2 × 4 = 8!'],
+  ['109:silver-plus', 'My plus sign has a silver square. 3 × 3 = 9!'],
+  ['110:whiskers', 'My cat has 10 white blocks. 100 + 10 = 110!'],
+  ['101:mortarboard', 'My cap has a flat square top. 8 × 8 = 64 red blocks!'],
+  ['102:ballpark', 'My stadium fits a square field. 7 × 7 = 49 blocks!'],
+  ['103:concert-stage', 'My stage floor is 8 blocks across and 5 deep. 8 × 5 = 40!'],
+  ['104:magic-box', 'Look under my magic box. A square of 5 × 5 = 25 blocks!'],
+  ['105:step-pyramid', 'My pyramid starts with a square. 7 × 7 = 49 blocks!'],
+  ['106:podium', 'Three 3 by 3 squares hold up my podium. 3 × 9 = 27!'],
+  ['107:rainbow-loop', 'My tunnel has two layers of 50 and a rainbow of 7!'],
+  ['108:timepiece', 'My clock has 50 red blocks above and 50 below, plus 8 pink!'],
+  ['109:space-cross', 'My plus sign has 6 arms of 6 around a cube of 64!'],
+  ['110:piano', 'Can you count all 10 white keys on my grand piano?'],
+]);
 
 /** Measure the new body after a transformation. Labels and colors can change
  * independently of occupied cubes, so only the geometry can justify a claim. */
@@ -629,7 +1001,9 @@ function describeShape(number, definition) {
   if (!shape?.connected) return [];
   const { width, height, depth, cells, minX, minY, has } = shape;
   if (depth === 1 && width * height === number) {
-    return [`I am ${article(width)} ${width} by ${height} ${width === height ? 'square' : 'rectangle'}!`];
+    const rectangle = `I am ${article(width)} ${width} by ${height} ${width === height ? 'square' : 'rectangle'}!`;
+    if (width === 1 && height > 1) return [rectangle, `I stand ${height} blocks tall in one column!`];
+    return [rectangle];
   }
   if (width > 1 && height > 1 && depth > 1 && width * height * depth === number) {
     const name = width === height && height === depth ? 'cube' : 'cuboid';
@@ -637,9 +1011,38 @@ function describeShape(number, definition) {
   }
 
   const facts = [];
+  // Use names only from the canonical plans. A custom body can borrow an ID
+  // but its label and dimensions need not agree with the pictured design.
+  const named = ['picture', 'sculpture', 'invention', 'funny'].includes(definition.family)
+    && getCharacterArrangements(number).includes(definition);
   if (depth === 1) {
+    const special = SPECIAL_SHAPE_FACTS.get(`${number}:${definition.formId}`);
+    if (special) {
+      // A borrowed label must not give an unrelated shape eight legs.
+      const design = getCharacterArrangements(number).find(form => form.formId === definition.formId);
+      // The new designs also count colored details, so match those cells
+      // before describing a red point, green leaves or blue water.
+      if (design && (definition === design || design.cells.every(({ x, y, color }) =>
+        definition.cells.some(cell => cell.x === x + minX && cell.y === y + minY && cell.color === color)))) {
+        facts.push(special);
+      }
+    }
     const columns = Array(width).fill(0);
     for (const cell of cells) columns[cell.x - minX]++;
+    if (number === 99 && width === 10 && height === 10 && !has(9, 9)) {
+      facts.push('One corner missing from my square! 100 - 1 = 99.');
+    }
+    const tens = Math.floor(number / 10), ones = number % 10;
+    if (tens >= 8 && height === 10 && width === tens + 1 && columns.slice(0, tens).every(h => h === 10)) {
+      facts.push(`I have ${tens} columns of 10 and ${ones} more. ${tens * 10} + ${ones} = ${number}!`);
+    }
+    if (tens === 9 && width * (height - 1) === 90 && cells.filter(c => c.y - minY < height - 1).length === 90) {
+      facts.push(`I have 90 blocks with ${ones} on top. 90 + ${ones} = ${number}!`);
+    }
+    if (tens === 10 && width === 10 && height > 10 && cells.filter(c => c.y - minY < 10).length === 100) {
+      const extra = ones === 1 ? '1 block' : `${ones} blocks`;
+      facts.push(`My 10 by 10 square has ${extra} on top. 100 + ${ones} = ${number}!`);
+    }
     if (columns.every((h, x) => h === columns[0] + x && Array.from({ length: h }, (_, y) => has(x, y)).every(Boolean))) {
       facts.push(`My ${width} steps have ${columns.join(width > 10 ? '+' : ' + ')} = ${number} blocks.`);
     }
@@ -659,11 +1062,25 @@ function describeShape(number, definition) {
         facts.push(`My ${width} by ${height} frame has ${holes.length} holes.`, `${width * height} - ${holes.length} = ${number}.`);
       }
     }
+    if (!facts.length && named) {
+      facts.push(`${definition.label}! Count ${width} columns and ${height} rows.`);
+    }
     if (!facts.length) {
       const base = cells.filter(cell => cell.y === minY).length;
       facts.push(`I have ${height} rows. My bottom row has ${base} ${base === 1 ? 'block' : 'blocks'}.`);
     }
   } else {
+    if (named) {
+      const special = SPECIAL_SHAPE_FACTS.get(`${number}:${definition.formId}`);
+      if (special) facts.push(special);
+      const front = Math.max(...cells.map(cell => cell.z));
+      const count = cells.filter(cell => cell.z === front).length;
+      if (depth === 5 && number === 100 + count &&
+          [1, 2, 3, 4].every(i => cells.filter(cell => cell.z === front - i).length === 25)) {
+        facts.push(`${definition.label}! Four layers of 25, then ${count} more. 100 + ${count} = ${number}!`);
+      }
+      facts.push(`${definition.label}! The front layer has ${count} ${count === 1 ? 'block' : 'blocks'}.`);
+    }
     facts.push(`I have ${depth} layers from front to back.`);
   }
   facts.push(`My ${number} blocks form one connected shape.`);
@@ -702,6 +1119,10 @@ function buildMathFacts(number, definition) {
     const tens = Math.floor(number / 10), ones = number % 10;
     add(tens * 10, ones);
     facts.add(`${number} is ${tens} ${tens === 1 ? 'ten' : 'tens'} and ${ones} ${ones === 1 ? 'one' : 'ones'}.`);
+    if (number >= 100) {
+      const hundreds = Math.floor(number / 100), tensDigit = tens % 10;
+      facts.add(`${number} is ${hundreds} hundred, ${tensDigit} ${tensDigit === 1 ? 'ten' : 'tens'} and ${ones} ${ones === 1 ? 'one' : 'ones'}.`);
+    }
   }
   if (number > 1) add(number - 1, 1);
   if (number > 1 && Number.isInteger(Math.sqrt(number))) add(number - Math.sqrt(number), Math.sqrt(number));
@@ -766,6 +1187,14 @@ export function getMathFacts(number, arrangement) {
 }
 
 const PLACES = {
+  'magic-land': {
+    happy: ['Welcome to Magic Land! Coordinates tell us where we are.', 'Walk east on the grid to make X grow.'],
+    excited: ['Up we go! The higher we climb, the bigger Z gets!', 'Let’s head north and watch Y grow!'],
+    curious: ['Can you move east and keep Y the same?', 'Which coordinate changes when you climb?'],
+    surprised: ['Look! X gets smaller when we head west!', 'Heading south makes Y smaller!'],
+    sleepy: ['Let’s rest on the grid and read our coordinates.', 'One slow step north makes Y a little bigger.'],
+    sad: ['Lost on the grid? Let’s read our coordinates together.', 'The grid can help us find our way back.'],
+  },
   library: {
     happy: ['The library is full of stories to share.', 'Every book is a little adventure!', 'Let’s pick a book and read together.'],
     excited: ['So many books! I can’t wait to choose one!', 'A new story! My inside voice says hooray!'],
@@ -921,20 +1350,24 @@ export function chooseRemark(number, context = {}, random = Math.random) {
     const detail = describeShape(normalized, definition).find(text => text !== context.lastText);
     if (detail) return { text: detail, emotion: mood, kind: 'math' };
   }
-  const candidates = context.math === true ? [...(conversation.length ? conversation : getMathFacts(number, context.arrangement))] : place
-    ? [...place[mood]]
+  const candidates = context.math === true ? (conversation.length ? conversation : getMathFacts(number, context.arrangement)) : place
+    ? place[mood]
     : [...personality[mood], ...(mood === 'happy' ? [] : MOOD_LINES[mood])];
 
   if (!place && context.math !== true) {
     if (context.moving) candidates.push(MOVING_LINES[mood]);
     if (typeof context.nearbyName === 'string' && context.nearbyName.trim()) {
-      candidates.push(FRIEND_LINES[mood](context.nearbyName.trim().slice(0, 20)));
+      candidates.push(FRIEND_LINES[mood](context.nearbyName.trim().slice(0, MAX_NAME_LENGTH)));
     }
   }
 
-  const alternatives = candidates.filter(text => text !== context.lastText);
-  const pool = alternatives.length ? alternatives : candidates;
+  // A three-digit friend's fact list contains over a hundred distinct lines.
+  // Skip the previous line by index without copying the whole list.
+  const skip = candidates.length > 1 && context.lastText ? candidates.indexOf(context.lastText) : -1;
+  const count = candidates.length - (skip >= 0 ? 1 : 0);
   const sample = Number(random());
   const unit = Number.isFinite(sample) ? Math.max(0, Math.min(sample, 1)) : 0;
-  return { text: pool[Math.min(pool.length - 1, Math.floor(unit * pool.length))], emotion: mood, ...(context.math === true ? { kind: 'math' } : {}) };
+  const index = Math.min(count - 1, Math.floor(unit * count));
+  const text = candidates[skip >= 0 && index >= skip ? index + 1 : index];
+  return { text, emotion: mood, ...(context.math === true ? { kind: 'math' } : {}) };
 }

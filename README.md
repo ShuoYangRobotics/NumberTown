@@ -1,23 +1,67 @@
 # NumberTown
 
-**NumberTown is an educational 3D browser game inspired by Numberblocks.** Choose a character from **Zero to Seventy**, explore a colorful town, and discover math through shapes, conversations, and play. Each character from One to Seventy contains exactly its number of equal-sized cubes. Zero is a floating smile.
+**NumberTown is an unofficial 3D browser game inspired by Numberblocks.** Pick a number from 0 to 110 and explore a town built around counting and shapes. A child can turn 12 into three rows of four, rearrange the same cubes into two rows of six, and take the new shape for a walk. Friends share math facts in speech bubbles and optional English audio.
 
-Turn a number into a rectangle, a staircase, or a surprising connected shape without changing its cube count. Ask for a math fact, meet another number to hear a calculation involving both, or simply wander through the town. The game is designed for children to explore at their own pace, with optional spoken dialogue and on-screen speech bubbles.
+[Run locally](#run-locally) · [Controls](#basic-controls) · [Playing guide](docs/PLAYING.md) · [Shape catalogue](docs/SHAPES.md)
 
-![Numberblock characters exploring NumberTown's square and its colorful cube statue](docs/screenshots/town-square.jpg)
+![The town square and its rotating cube sculpture](docs/screenshots/town-square.jpg)
 
-*The town square is a starting point for exploring both riverbanks and meeting number friends.*
+## What’s new in 4.16.0
 
-## What you can do
+Since [4.14.0](https://github.com/ShuoYangRobotics/NumberTown/tree/359c2ef68fca6057816c920f25378f6dcf6d79af), the cast has grown from 71 to **111 playable characters**.
 
-- **Play with numbers:** control 71 characters, change their expressions, and transform their cube arrangements. Larger numbers can form butterflies, rockets, castles, bridges, and other funny shapes. Try Sixty-One’s diamond, Sixty-Seven’s rainbow and Seventy’s seven towers of ten. Select Sixty-Four and press **T** to turn an 8 × 8 square into a 4 × 4 × 4 cube. Math conversations cover addition, subtraction, multiplication, division, and number properties.
-- **Explore a lively town:** visit 90 houses, 30 stores, a library, and a school. Cross three river bridges, follow flower-lined roads, meet ten cats and ten dogs, and watch 90 colorful Numberblobs bounce around and visit houses. Nearby blobs share 30 varied responses about math, weather, mountains, and the sea.
-- **Find activities:** kick a football, visit the 18-cabin Ferris wheel, climb Sunny Hill, swim with sea life, and throw a beach ball. Ride a train through desert, rainforest, snow mountains, and farmland, learning animal facts along the way.
-- **Explore the northern mountains.** Walk the winding trail to the 105 m terrace and 300 m lookout. For a view of both riverbanks and the sea, ride a cable car from the valley to the 1,000 m sky deck.
+- **Meet 71–110.** The 40 new friends include superhero 80, octopus 88, the 10 × 10 square 100 and the 14-step staircase 105. Each has a voice profile, expressions and math facts about its shapes.
+- **Start tall, then transform.** Every positive number starts in a tower one cube wide. Press **T** for the illustrated design and again for more shapes. Press **V** to fit through a narrow street. Zero is still a floating smile.
+- **Choose a shape directly.** Press **G** to browse [5,505 gallery entries](docs/SHAPES.md) across the cast. Different orientations count separately. **Shift + T** generates a fresh connected shape outside that count.
+- **Explore [Magic Land](docs/PLAYING.md#magic-land) west of town.** Characters turn black and white on a glowing grid. A live plot tracks their X and Y coordinates while the vertical Z axis shows height. Watch numbers and symbols form a heart, a double helix, a star and an infinity sign.
+- **Travel in larger shapes.** Wider trails and deck entrances give the staircase room to climb. Adjusted bridge approaches, boarding spots and train exits help large characters get around. Roaming friends now favor nearby first stops in a crowd.
+
+### Try a transformation
+
+![Eighty as a caped superhero, a robot, a dinosaur and an eight-legged spider](docs/screenshots/eighty-hero.jpg)
+
+*Press **Tab**, type **80**, and press **Enter**. Choose **Hero** first. Press **T** to turn the same 80 cubes into a robot, then a dinosaur, then a spider. [Meet Seventy-One through Eighty](docs/PLAYING.md#seventy-one-through-eighty).*
+
+### Explore Magic Land
+
+![Magic Land’s glowing grid with a live coordinate plot](docs/screenshots/magic-land.jpg)
+
+*Choose **Magic Land** on the map. East increases X and north increases Y. Choose **Stage view** to watch the show, then walk to return to the grid. [Learn the controls](docs/PLAYING.md#magic-land).*
+
+<details>
+<summary>See more screenshots and try 81–110</summary>
+
+![Eighty-One through Ninety as a star, bow tie, crown, clover, whale, game controller, palette, octopus, snowflake and lighthouse](docs/screenshots/eighties-transformations.jpg)
+
+*Press **Tab**, type **88**, and press **Enter**. Press **T** for an 8 × 11 rectangle, then **T** again for an octopus. Press **G** to browse all 74 shapes or **V** to stand tall again. [See the designs and shapes for 81–90](docs/PLAYING.md#eighty-one-through-ninety).*
+
+![The ten designs from 101 to 110, including 105’s staircase and 109’s silver square](docs/screenshots/101-110.jpg)
+
+*Press **Tab**, type **105** and press **Enter**. Press **T** to unfold the fourteen steps. How many blocks are in the bottom row? Press **T** again to see the same 105 blocks in a new arrangement. [Explore 101–110](docs/PLAYING.md#one-hundred-and-one-through-one-hundred-and-ten).*
+
+![Ninety-One through One Hundred, including Ninety-Nine with a missing corner and One Hundred as a red square](docs/screenshots/ninety-one-to-one-hundred.jpg)
+
+*Press **Tab**, type **100**, and press **Enter**. Press **T** for a 10 × 10 square, again to spell out 100, and once more to build a castle courtyard. [Try the other transformations for 91–100](docs/PLAYING.md#ninety-one-through-one-hundred).*
+
+![Ten alternate forms including a racing car, a pink hourglass and a cat](docs/screenshots/101-110-shapes.jpg)
+
+*Choose **110**. Starting from its tower, press **T** twice for a cat face, then once more for a grand piano with ten white keys.*
+
+</details>
+
+## Around town
+
+- Visit 90 houses, 30 stores, the library and the school. Look for ten cats, ten dogs and 90 bouncing Numberblobs.
+- Cross the river for football, an 18-cabin Ferris wheel or a train ride through four animal habitats.
+- Walk up to the 105 m and 300 m lookouts, or ride the cable car to the 1,000 m sky deck.
+- Head south for the beach, then dive into the underwater garden.
+
+<details>
+<summary>See the park, underwater garden, mountain trail and cable car</summary>
 
 ![Sixty-One through Seventy, from a purple diamond to seven rainbow columns](docs/screenshots/sixty-one-to-seventy.jpg)
 
-*Press **Tab**, type a number, and press **Enter**. Press **T** to try [each character’s first transformation](docs/PLAYING.md#sixty-one-through-seventy).*
+*Press **Tab**, type a number, and press **Enter**. Press **T** for the designs above, then again to try [each character’s next transformation](docs/PLAYING.md#sixty-one-through-seventy).*
 
 ![The east-bank park with its Ferris wheel and colorful cabins](docs/screenshots/wheel-park.jpg)
 
@@ -35,9 +79,11 @@ Turn a number into a rectangle, a staircase, or a surprising connected shape wit
 
 *Choose **Cable car** and press **F** to board. You step off automatically at the 1,000 m station. Press **F** there to ride back down.*
 
+</details>
+
 ## Run locally
 
-You need **Python 3.9 or newer** and a browser with **WebGL 2** support. To get a fresh copy and start the game:
+You need **Python 3.9 or newer** and a browser with **WebGL 2** support. Run these commands in a terminal for a fresh copy.
 
 ```sh
 git clone https://github.com/ShuoYangRobotics/NumberTown.git
@@ -45,21 +91,23 @@ cd NumberTown
 python3 serve.py
 ```
 
-Already have the repository? Run `python3 serve.py` from its folder. Open [http://127.0.0.1:5181](http://127.0.0.1:5181) and keep the terminal running while you play. Press **Ctrl+C** in that terminal to stop the server.
+If you already have a clone on `main`, run `git pull --ff-only` in its folder to get the latest version, then `python3 serve.py`.
 
-If port 5181 is already in use, choose another port:
+Open [http://127.0.0.1:5181](http://127.0.0.1:5181) and keep the terminal running while you play. Press **Ctrl+C** in that terminal to stop the server.
+
+If port 5181 is busy, you can choose another port.
 
 ```sh
 python3 serve.py --port 5182
 ```
 
-Then open [http://127.0.0.1:5182](http://127.0.0.1:5182). The repository can live in any directory; the launcher always serves its own `dist/` folder, so this also works:
+Then open [http://127.0.0.1:5182](http://127.0.0.1:5182). The launcher serves its own `dist/` folder. You can also run it from another directory.
 
 ```sh
 python3 /absolute/path/to/NumberTown/serve.py
 ```
 
-**No package installation, build step, account, or internet connection is needed to play once the repository is downloaded.** Node.js and npm are not required; if you already use npm, `npm start` runs the same Python launcher. Three.js is included locally. Use the launcher instead of opening `dist/index.html` directly, because the game uses JavaScript modules.
+**No package installation, build step, account, or internet connection is needed to play once the repository is downloaded.** If you already use npm, `npm start` runs the same Python launcher. Three.js is included locally. Use the launcher instead of opening `dist/index.html` directly, because the game uses JavaScript modules.
 
 ## Basic controls
 
@@ -69,21 +117,22 @@ Click the game scene first to give it keyboard focus.
 | --- | --- |
 | **WASD** or arrow keys | Walk |
 | Drag / mouse wheel | Rotate the camera / zoom |
-| **Tab**, type **0–70**, then **Enter** | Choose a character |
+| **Tab**, type **0–110**, then **Enter** | Choose a character |
 | **M** | Open the town map and travel to a destination |
-| **T** / **Shift + T** | Cycle arrangements / make a fresh connected crazy shape |
+| **T** / **Shift + T** | Cycle through shapes / make a fresh random shape |
+| **G** / **V** | Choose a shape from the gallery / return to a one-cube-wide tower |
 | **K** | Ask your selected character for a math fact |
-| **Z / X** | Swim up / down; release to hold your height |
+| **Z / X** | Swim up / down. Release to hold your height |
 | **F** | Kick, pick up or throw a ball, or board a train or cable car at its stop |
 | **Space** / **Esc** | Hop on land or hold for 2× train and cable car speed / leave the train only |
 
-Sound starts muted. Use the sound button to hear character voices, robot-voiced Numberblobs, and pet greetings. Speech voices depend on the browser's installed English voices; speech bubbles also work silently. Unselected Numberblocks wander on their own, while friends you leave on a scenic trail or underwater stay where you put them.
+Sound starts muted. Use the sound button to hear character voices, robot-voiced Numberblobs, and pet greetings. Speech voices depend on the browser's installed English voices. Speech bubbles also work silently. Unselected Numberblocks wander on their own, while friends you leave on a scenic trail or underwater stay where you put them.
 
 ## More information
 
-- [Playing guide](docs/PLAYING.md): all controls, destinations, activities, shapes, and math speech.
-- [Development guide](docs/DEVELOPMENT.md): source layout, tests, and browser debugging.
-- [Character references](references/characters/README.md) and [Numberblob references](references/numberblobs/README.md): saved design references.
-- [Audio credits](dist/assets/audio/README.md): the dog bark recording bundled with the game.
+- [Playing guide](docs/PLAYING.md) covers all controls, destinations, activities, shapes, and math speech.
+- [Development guide](docs/DEVELOPMENT.md) covers the source layout, tests, and browser debugging.
+- [Character references](references/characters/README.md) and [Numberblob references](references/numberblobs/README.md) collect the design references.
+- [Audio credits](dist/assets/audio/README.md) list the source of the dog bark recording.
 
 `dist/` is the authoritative, hand-edited game source. There is no separate `src/` copy or generated build to synchronize.

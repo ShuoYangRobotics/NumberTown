@@ -13,6 +13,11 @@ const FIFTY_EDGE = '#529ea8';
 const SIXTY = '#a56be8';
 const SIXTY_EDGE = '#7946b5';
 const SEVENTY_STRIPES = ['#ff8989','#ffc27a','#fff382','#9de879','#76e1ed','#ac81ed','#cf96e6'];
+const EIGHTY = '#ef81bb';
+const EIGHTY_EDGE = '#af377d';
+const SILVER = ['#d2d8dc', '#adb5bc', '#8d969f'];
+const HUNDRED = '#ff777c';
+const HUNDRED_EDGE = '#aa2d40';
 
 function grid(columns, rows, color, outline) {
   return Array.from({ length: columns * rows }, (_, index) => {
@@ -21,6 +26,40 @@ function grid(columns, rows, color, outline) {
   });
 }
 function ten() { return grid(2, 5, WHITE, RED_EDGE); }
+
+// Each letter traces a connected ten in the reference portrait, top to bottom.
+// Read the eight pink tens before the dots (ones) in the tower forms.
+function pinkTens(rows, accent) {
+  return rows.flatMap((row, i) => [...row].map((token, x) => ({
+    x, y: rows.length - 1 - i, color: token === '.' ? accent : EIGHTY,
+    outline: EIGHTY_EDGE, ten: token === '.' ? null : token,
+  }))).sort((a, b) => Number(!a.ten) - Number(!b.ten) || a.y - b.y || a.x - b.x);
+}
+function eightyAnd(count, color) {
+  return [...grid(8, 10, EIGHTY, EIGHTY_EDGE),
+    ...grid(1, count, color, EIGHTY_EDGE).map(cell => ({ ...cell, x: 8 }))];
+}
+
+// A silver band contains three tens. Lay the ones inside the rectangle or
+// alongside it, then assign the three shades to the remaining ninety cubes.
+function ninetyAnd(width, height, ones, rank = (x, y) => x * height - y) {
+  const cells = grid(width, height, SILVER[0], '#6b7581')
+    .filter(cell => !ones.some(([x,y]) => x === cell.x && y === cell.y))
+    .sort((a,b) => rank(a.x,a.y) - rank(b.x,b.y));
+  return [...cells.map((cell, i) => ({ ...cell, color: SILVER[Math.floor(i / 30)] })),
+    ...ones.map(([x,y,color]) => ({ x, y, color, outline:'#6b7581' }))];
+}
+const across = (x,y,count,color) => Array.from({length:count}, (_,i) => [x+i,y,color]);
+const topDown = (x,y) => x - 10*y;
+
+// Keep the first hundred together when moving to another arrangement.
+// The extra cubes can be embedded in the torso or added along its edge.
+function hundredAnd(ones, width=10, height=10, keep=()=>true) {
+  const base = grid(width,height,HUNDRED,HUNDRED_EDGE).filter(({x,y}) =>
+    keep(x,y) && !ones.some(([u,v]) => u===x && v===y));
+  return [...base,...ones.map(([x,y,color])=>({ x,y,color,outline:HUNDRED_EDGE }))];
+}
+
 function character(number, name, color, dark, description, cells) {
   return Object.freeze({
     number, name, color, dark, description,
@@ -29,6 +68,40 @@ function character(number, name, color, dark, description, cells) {
     height: Math.max(...cells.map(cell => cell.y)) + 1,
     depth: Math.max(...cells.map(cell => cell.z ?? 0)) + 1,
   });
+}
+
+// Each letter marks one of seven sets of ten. Lower-case letters are the
+// brighter ones blocks. Layouts are written top to bottom like the drawings.
+function rainbowRows(rows) {
+  const shades = 'ROYGCPLroygcpms';
+  const colors = [...SEVENTY_STRIPES, ...RAINBOW.slice(0,5), '#562b9d', '#dc4096', '#a4a8b3'];
+  const edges = [...RAINBOW, '#b32135','#be7222','#c0a314','#358633','#197e9b','#3d1f6a','#a62766','#697182'];
+  const cells = [];
+  rows.forEach((row, i) => [...row].forEach((token, x) => {
+    if (token === '.') return;
+    const index = shades.indexOf(token);
+    cells.push({ x, y:rows.length-1-i, z:0, color:colors[index], outline:edges[index] });
+  }));
+  return cells.sort((a,b)=>colors.indexOf(a.color)-colors.indexOf(b.color));
+}
+
+// Rotate the assembled grid as one rigid body to open Seventy-Three's wings.
+export function spreadWings() {
+  return rainbowRows([
+    '...R.........',
+    '...RR........',
+    '...RRR.......',
+    'LLLLRRROOO...',
+    '.LLLLGROOO...',
+    '..LLGGyyOO...',
+    '...PPGGyOO...',
+    '...PPGGGGYY..',
+    '...PPPCGYYYY.',
+    '...PPPCCCYYYY',
+    '.......CCC...',
+    '........CC...',
+    '.........C...',
+  ]);
 }
 
 export const CHARACTERS = Object.freeze([
@@ -171,6 +244,90 @@ export const CHARACTERS = Object.freeze([
     grid(3,23,(_,y)=>y>=10&&y<=12?['#b0b4bb','#c0c4cb','#ced1d6'][y-10]:SIXTY,SIXTY_EDGE)),
   character(70, 'Seventy', '#76e1ed', '#7853a2', 'Seven colorful towers of ten and a crown to match.',
     grid(7,10,x=>SEVENTY_STRIPES[x]).map(cell=>({...cell,outline:RAINBOW[cell.x]}))),
+  character(71, 'Seventy-One', '#9de879', '#8b3546', 'Seven tens with a bright red block perched on the last tower.',
+    rainbowRows(['......r', ...Array(10).fill('ROYGCPL')])),
+  character(72, 'Seventy-Two', '#ffae56', '#73355c', 'Nine rows of eight behind a pair of spiky pink glasses.',
+    rainbowRows(['RRRROOOO','RRRROOOO','YYRROOCC','YYGGGGCC','YYoGGoCC','YYGGGGCC','YYPPLLCC','PPPPLLLL','PPPPLLLL'])),
+  character(73, 'Seventy-Three', '#ffe03d', '#793987', 'A butterfly with three golden blocks. Press T to spread my wings!',
+    rainbowRows(['....OOO....','R.ROOOOOY.Y','RRRROGOYYYY','RRRRyyyYYYY','.LLGGGGGCC.','LLLGGPGGCCC','LLLPPPPPCCC','L.L.PPP.C.C','.....P.....'])),
+  character(74, 'Seventy-Four', '#bd82da', '#713a87', 'Two rows of two green blocks sit above my rainbow.',
+    rainbowRows(['...gg...','RRRggYYY','RRROOYYY','RRROOYYY','GGROOYCC','GGGOOCCC','GGGOOCCC','GGPPLLCC','PPPPLLLL','PPPPLLLL'])),
+  character(75, 'Seventy-Five', '#7edfeb', '#943543', 'Three quarters of a hundred. See the three-quarter circle?',
+    rainbowRows([...Array(5).fill('ROYGC.....'),'ROYGCPPPPP','ROYGCPPPPP','ROYGCLLLLL','ROYGCLLLLL','ROYGCccccc'])),
+  character(76, 'Seventy-Six', '#a3eb83', '#643687', 'A rainbow octagon with six deep purple blocks at the center.',
+    rainbowRows(['...RROO...','..RRROOO..','.RRRROOOO.','YYRGGGGOCC','YYYGGGGCCC','YYYGppGCCC','YYPppppLCC','.PPPPLLLL.','..PPPLLL..','...PPLL...'])),
+  character(77, 'Seventy-Seven', '#9de879', '#326435', 'Seven colors, eleven blocks each, and a fan of rainbow feathers.', [
+    ...rainbowRows(Array(10).fill('ROYGCPL')), ...RAINBOW.map((color,x)=>({x,y:10,color,outline:color})),
+  ]),
+  character(78, 'Seventy-Eight', '#b99be1', '#6d348b', 'Twelve steps to my purple hat. Count from one all the way to twelve!',
+    rainbowRows(['...........m','..........Cm','.........CCm','........YCCm','.......YYCCm','......YYYCCm','.....YYYYCmm','....OOGGPPLL','...ROOGGPPLL','..RROOGGPPLL','.RRROOGGPPLL','RRRROOGGPPLL'])),
+  character(79, 'Seventy-Nine', '#ffcc54', '#ae761e', 'A golden lantern on top and nine silver blocks down one side.',
+    rainbowRows(['ROYGCPL.', ...Array(9).fill('ROYGCPLs')])),
+  character(80, 'Eighty', EIGHTY, '#682451', 'A six-armed superhero! Press T for a robot, a dinosaur, then a spider.',
+    grid(8,10,EIGHTY,EIGHTY_EDGE)),
+  character(81, 'Eighty-One', EIGHTY, '#374368', 'Nine by nine makes a square with one red block right in the middle.',
+    pinkTens(['AABBCCCCC','AABBCCCCC','AABBDDDDD','AABBDDDDD','AABB.EEFF',
+              'GGGGGEEFF','GGGGGEEFF','HHHHHEEFF','HHHHHEEFF'], '#ec1647')),
+  character(82, 'Eighty-Two', EIGHTY, '#8b4a2f', 'Two orange blocks and a pair of amber glasses.',
+    eightyAnd(2, '#ff952b')),
+  character(83, 'Eighty-Three', EIGHTY, '#793447', 'A three-pointed crown for three golden blocks.',
+    eightyAnd(3, '#fadc34')),
+  character(84, 'Eighty-Four', EIGHTY, '#206139', 'A green stripe of four and rainbow sleeves. Seven twelves make eighty-four!',
+    pinkTens(['AABBBBB','AABBBBB','AACCCCC','AACCCCC','AAD.EEE','DDD.EEE',
+              'DDD.EEE','DDD.EFF','GGGGGFF','GGGGGFF','HHHHHFF','HHHHHFF'], '#28d33e')),
+  character(85, 'Eighty-Five', EIGHTY, '#225a78', 'A stargazer with five blue blocks and a trail of shooting stars.',
+    [...grid(5,16,EIGHTY,EIGHTY_EDGE).map(c => ({ ...c, y:c.y+1 })),
+      ...grid(5,1,'#35c5df',EIGHTY_EDGE)]),
+  character(86, 'Eighty-Six', EIGHTY, '#553b9c', 'A red and blue cap and six purple blocks down one side.',
+    eightyAnd(6, '#6933bf')),
+  character(87, 'Eighty-Seven', EIGHTY, '#372568', 'A rainbow jester with seven bright blocks and three little bells.',
+    eightyAnd(7, (_, y) => RAINBOW[y])),
+  character(88, 'Eighty-Eight', EIGHTY, '#80426b', 'Two eights in my name and eleven groups of eight in my rectangle.',
+    grid(8,11,(_,y)=> y === 10 ? '#dc288e' : EIGHTY,EIGHTY_EDGE)),
+  character(89, 'Eighty-Nine', EIGHTY, '#473751', 'Nine silver blocks beside eight pink tens. Just one more to ninety!',
+    eightyAnd(9, (_, y) => SILVER[Math.floor(y / 3)])),
+  character(90, 'Ninety', '#adb5bc', '#46556b', 'Nine tens, three shades of silver, and a pocket for treasures.',
+    grid(9, 10, x => SILVER[Math.floor(x / 3)], '#6b7581').sort((a, b) => a.x - b.x)),
+  character(91, 'Ninety-One', SILVER[1], '#762632', 'A silver top hat, a rainbow bow tie and a thirteen-step surprise.',
+    ninetyAnd(7,13,[[3,11,'#ed3949']])),
+  character(92, 'Ninety-Two', SILVER[1], '#846341', 'Twenty-three rows of four. Let’s write it in my notebook!',
+    ninetyAnd(4,23,across(1,11,2,'#ff982f'),topDown)),
+  character(93, 'Ninety-Three', SILVER[1], '#6f7422', 'Three golden blocks and a bright red sash.',
+    ninetyAnd(9,10,across(3,10,3,'#f4da22'))),
+  character(94, 'Ninety-Four', SILVER[1], '#51651c', 'Four green blocks, two flowers and a yellow badge.',
+    ninetyAnd(10,9,across(3,9,4,'#66b636'),topDown)),
+  character(95, 'Ninety-Five', SILVER[1], '#166573', 'Five blue blocks on top of nine silver tens.',
+    ninetyAnd(5,18,across(0,18,5,'#2eb9d1'),topDown)),
+  character(96, 'Ninety-Six', SILVER[1], '#3c1d6a', 'Spot the six purple blocks across my middle.',
+    ninetyAnd(8,12,across(1,6,6,'#59279c'),(x,y) => x===0 || x===7 ? -55 : topDown(x,y))),
+  character(97, 'Ninety-Seven', SILVER[1], '#294f23', 'Seven rainbow blocks, a leafy green hat and a gold medal.',
+    ninetyAnd(9,10,RAINBOW.map((color,y) => [9,y,color]))),
+  character(98, 'Ninety-Eight', SILVER[1], '#852e51', 'Two columns of four pink blocks make my eight.',
+    ninetyAnd(7,14,[10,11,12,13].flatMap(y => across(5,y,2,'#dd398d')),topDown)),
+  character(99, 'Ninety-Nine', SILVER[1], '#425368', 'My ten by ten square is missing one corner!',
+    ninetyAnd(9,10,Array.from({length:9},(_,y) => [9,y,['#c0c6cb','#969ea7','#757f89'][Math.floor(y/3)]]))),
+  character(100, 'One Hundred', HUNDRED, '#9a2332', 'Ten rows of ten make a hundred. One big eye to see them all!',
+    grid(10,10,HUNDRED,HUNDRED_EDGE)),
+  character(101, 'One Hundred and One', HUNDRED, '#621f26', 'A graduation cap and one red block above a square of a hundred.',
+    hundredAnd([[9,10,'#e32231']])),
+  character(102, 'One Hundred and Two', HUNDRED, '#90415e', 'Two orange blocks right in the middle of seventeen rows of six.',
+    hundredAnd(across(2,8,2,'#ff9e31'),6,17)),
+  character(103, 'One Hundred and Three', HUNDRED, '#793377', 'Three golden blocks and a shining silver pendant.',
+    hundredAnd(across(7,10,3,'#f4dc29'))),
+  character(104, 'One Hundred and Four', HUNDRED, '#327738', 'Four green blocks, a green cape and a two-tone bow tie.',
+    hundredAnd(across(2,6,4,'#62b337'),8,13)),
+  character(105, 'One Hundred and Five', HUNDRED, '#913133', 'Fourteen steps, five turquoise blocks and fifteen little rainbows.',
+    hundredAnd(Array.from({length:5},(_,i)=>[13,9+i,'#29b3cd']),14,14,(x,y)=>y<=x)),
+  character(106, 'One Hundred and Six', HUNDRED, '#302272', 'Six purple blocks above my racing number.',
+    hundredAnd(across(0,10,6,'#641fbd'))),
+  character(107, 'One Hundred and Seven', HUNDRED, '#602474', 'Find all seven colors at the top of my hundred square.',
+    hundredAnd(RAINBOW.map((color,i)=>[i+3,10,color]))),
+  character(108, 'One Hundred and Eight', HUNDRED, '#875045', 'Two columns of four pink blocks in the middle of my six by eighteen.',
+    hundredAnd([7,8,9,10].flatMap(y=>across(2,y,2,'#db3786')),6,18)),
+  character(109, 'One Hundred and Nine', HUNDRED, '#475060', 'My small silver square sits atop my big red square.',
+    hundredAnd(SILVER.flatMap((color,i)=>across(7,10+i,3,color)))),
+  character(110, 'One Hundred and Ten', HUNDRED, '#9d2537', 'A white row of ten, six whiskers and a pair of red boots.',
+    hundredAnd(across(0,10,10,WHITE))),
 ]);
 const CHARACTERS_BY_NUMBER = new Map(CHARACTERS.map(character => [character.number, character]));
 
@@ -189,6 +346,11 @@ export function getCharacterDefinition(number) {
 export function getCharacterMetrics(numberOrDefinition) {
   const data = typeof numberOrDefinition === 'object' && numberOrDefinition?.cells ? numberOrDefinition : getCharacterDefinition(numberOrDefinition);
   if(data.number===0)return{width:.82,height:.9,depth:.24,radius:Math.hypot(.41,.12)};
+  if(data.formId==='spread-wings'){
+    // The 13 by 13 sparse grid spans ten diagonals across and seven high.
+    const width=10*Math.SQRT2, height=7*Math.SQRT2;
+    return {width,height,depth:1,radius:Math.hypot(width/2,.5)};
+  }
   const { number: id, width, height } = data, bodyDepth = data.depth ?? Math.max(...data.cells.map(c=>c.z??0))+1;
   const transformed=data.transformed===true||data.formId&&data.formId!=='original';
   const packScale=id===21&&transformed?Math.min(1,width/3,height/7):1;

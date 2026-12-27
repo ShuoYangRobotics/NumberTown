@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from '../dist/vendor/three.module.js';
 import {
   TRAIN_PARK, TRAIN_PARK_OFFSET, TRAIN_LANDMARK, TRAIN_ZONES, TRAIN_TRACK_LENGTH, TRAIN_OBSTACLES,
-  createTrainState, trainPose, boardingPoint, boardTrain, leaveTrain, stepTrain, createTrainPark,
+  createTrainState, trainPose, boardingPoint, isAtTrainPark, boardTrain, leaveTrain, stepTrain, createTrainPark,
 } from '../dist/train-park.js';
 import { WORLD } from '../dist/geography.js';
 import { collides } from '../dist/navigation.js';
@@ -39,6 +39,16 @@ test('the full park shifts 200 units east with scenery, public coordinates, and 
   assert.deepEqual(scenery.position.toArray(),[200,0,0]);
   const sceneryBounds=new THREE.Box3().setFromObject(scenery);
   assert.ok(sceneryBounds.min.x>640&&sceneryBounds.max.x<1020,'all visible scenery must be in the relocated park');
+  const roof = park.root.getObjectByName('Station roof');
+  const roofBounds = new THREE.Box3().setFromObject(roof);
+  const actualRoof = new THREE.Box3().setFromObject(roof, true);
+  const house = new THREE.Box3().setFromObject(park.root.getObjectByName('Ticket house'));
+  for (const axis of ['x', 'z']) {
+    close(roofBounds.min[axis], actualRoof.min[axis]);
+    close(roofBounds.max[axis], actualRoof.max[axis]);
+    assert.ok(actualRoof.min[axis] < house.min[axis] && actualRoof.max[axis] > house.max[axis],
+      'the roof must extend beyond both ticket house walls');
+  }
   const center=new THREE.Vector3();
   new THREE.Box3().setFromObject(park.root.getObjectByName('Track ballast')).getCenter(center);
   close(center.x,835,1e-4);close(center.z,215,1e-4);
@@ -124,7 +134,7 @@ test('arc-length travel has constant speed and holding boost doubles it exactly'
 
 test('ellipse normals point outside and safe exits stay local at every part of the loop', () => {
   const radii = [...new Set(CHARACTERS.flatMap(character => getCharacterArrangements(character.number).map(form => getCharacterMetrics(form).radius)))];
-  assert.ok(Math.max(...radii) >= 30, 'the audit must include the sixty-wide form');
+  assert.ok(Math.max(...radii) >= 55, 'the audit must include the 110-wide form');
   for (let i = 0; i < 1024; i++) {
     const progress = i / 1024, pose = trainPose(progress);
     close(ellipseLevel(pose.x, pose.z), 1, 1e-10);
@@ -132,6 +142,7 @@ test('ellipse normals point outside and safe exits stay local at every part of t
     assert.ok((pose.x - TRAIN_PARK.x) * pose.outward.x + (pose.z - TRAIN_PARK.z) * pose.outward.z > 0, 'exit normal points into the park');
     for (const radius of radii) {
       const point = boardingPoint({ progress, riderRadius: radius });
+      assert.ok(isAtTrainPark(point.x, point.z), 'the boarding prompt must still be available after leaving');
       assert.ok(ellipseLevel(point.x, point.z) > 1, 'exit is inside the moving railway');
       assert.equal(collides(point.x, point.z, allObstacles, WORLD, radius), false, `blocked exit at ${progress}, radius ${radius}`);
       assert.ok(Math.hypot(point.x - pose.x, point.z - pose.z) <= radius * 2 + 64, 'leaving jumps beyond a nearby bend for the body size');
@@ -156,6 +167,22 @@ test('Sixty can leave and reboard at the narrow northern verge in its longest ar
     assert.ok(Math.hypot(exit.x - pose.x, exit.z - pose.z) < 125, 'the train remains close enough to reboard at this bend');
     assert.equal(boardTrain(state, { ...player, ...exit }), true);
     assert.equal(state.progress, progress, 'disembarking must not move the train');
+  }
+});
+
+test('a 110-wide row can step off and reboard on both sides of the north bend', () => {
+  const row = getCharacterArrangements(110).find(form => form.width === 110 && form.height === 1);
+  const radius = getCharacterMetrics(row).radius;
+  assert.ok(radius > 55);
+  for (const progress of [.2333984375, .25, .2666015625]) {
+    const state = { ...createTrainState(), progress };
+    const player = { ...boardingPoint({ ...state, riderRadius: radius }), number: 110, radius };
+    assert.equal(boardTrain(state, player), true);
+    const exit = leaveTrain(state);
+    assert.ok(isAtTrainPark(exit.x, exit.z));
+    assert.equal(collides(exit.x, exit.z, allObstacles, WORLD, radius), false);
+    assert.equal(boardTrain(state, { ...player, ...exit }), true);
+    assert.equal(state.progress, progress);
   }
 });
 

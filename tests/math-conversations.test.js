@@ -18,8 +18,8 @@ function verify(text, selected, nearby) {
   assert.doesNotMatch(toSpokenMath(text), /[×+÷=]|\d\s*-\s*\d/);
 }
 
-test('all pairs of Zero through Seventy have truthful arithmetic using only those two identities', () => {
-  assert.equal(CHARACTERS.length, 71);
+test('all pairs of Zero through One Hundred and Ten have truthful arithmetic using only those two identities', () => {
+  assert.equal(CHARACTERS.length, 111);
   for (const { number: a } of CHARACTERS) for (const { number: b } of CHARACTERS) {
     const facts = getMathConversationFacts(a, b);
     assert.ok(Object.isFrozen(facts));
@@ -63,7 +63,7 @@ test('a valid nearby number guarantees conversational math, all moods survive, a
 });
 
 test('Zero is a real conversation partner and never introduces division by zero', () => {
-  for (const number of [1, 5, 30, 50, 51, 60, 61, 70]) for (const pair of [[0, number], [number, 0]]) {
+  for (const number of [1, 5, 30, 50, 51, 60, 61, 70, 71, 79, 80, 81, 89, 90, 91, 99, 100, 101, 109, 110]) for (const pair of [[0, number], [number, 0]]) {
     const facts = getMathConversationFacts(...pair);
     assert.ok(facts.includes(`0 divided by ${number} is 0.`));
     assert.ok(facts.every(text => !/divided by 0\b|Infinity|NaN/.test(text)));

@@ -1,4 +1,5 @@
 import {WORLD,BUILDINGS,ROAD_SEGMENTS,POND,SQUARE} from './world-data.js';
+import {GRID} from './magic-land.js';
 import {HILL,DECK,BRIDGES,HILL_TRAIL,RIVER,COAST,WATER_PLAY,riverX,riverWidth} from './geography.js';
 import {WATER_PLAY_BUOYS,UNDERWATER_LANDMARK} from './terrain-data.js';
 import {FIELD} from './football.js';
@@ -10,6 +11,7 @@ import {MAP_MAX_ZOOM,fitMapView,clampMapView,zoomMapView,centerMapView,resizeMap
 
 /** A true plan of the playable geography, built from the world data. */
 export function mountTownMap(container,places,onVisit){
+  const edge=GRID.unit*GRID.limit;
   const roads=ROAD_SEGMENTS.map(r=>`<path d="M${r.x1} ${r.z1}L${r.x2} ${r.z2}" stroke-width="${r.width}"/>`).join('');
   const buildings=BUILDINGS.map(b=>`<rect x="${b.x-b.w/2}" y="${b.z-b.d/2}" width="${b.w}" height="${b.d}" rx="1" fill="${b.roof}" stroke="#fff9" stroke-width=".8"><title>${b.kind==='house'?`${b.bank} bank house ${b.name}${b.numberblobHome?' · Numberblob home':''}`:b.name}</title></rect>`).join('');
   const riverPoints=[];
@@ -30,7 +32,7 @@ export function mountTownMap(container,places,onVisit){
     <div class="map-zoom"><button type="button" data-map="out" aria-label="Zoom out map">−</button><output class="map-scale" aria-label="Map zoom">100%</output><button type="button" data-map="in" aria-label="Zoom in map">+</button></div>
     <button type="button" data-map="fit">Fit entire map</button><button type="button" data-map="follow" aria-pressed="false">Follow me</button>
     <span class="map-key"><span class="map-dot"></span> You are here</span>
-  </div><div class="map-layout"><div class="map-viewport" tabindex="0" role="group" aria-label="Interactive town map" aria-describedby="map-instructions"><svg viewBox="${WORLD.minX} ${WORLD.minZ} ${WORLD.width-WORLD.minX} ${WORLD.depth-WORLD.minZ}" role="img" aria-label="NumberTown: sixty-five west-bank houses and twenty west-bank stores, twenty-five east-bank houses and ten east-bank stores, three river bridges, eastern park and football, a path to 105 and 300 metre decks, cable cars to a 1,000 metre sky deck, an eastern train park with four landscapes, and a large southern bay with a sloping sandy seabed and an underwater garden.">
+  </div><div class="map-layout"><div class="map-viewport" tabindex="0" role="group" aria-label="Interactive town map" aria-describedby="map-instructions"><svg viewBox="${WORLD.minX} ${WORLD.minZ} ${WORLD.width-WORLD.minX} ${WORLD.depth-WORLD.minZ}" role="img" aria-label="NumberTown: Magic Land on a western coordinate grid, sixty-five west-bank houses and twenty west-bank stores, twenty-five east-bank houses and ten east-bank stores, three river bridges, eastern park and football, a path to 105 and 300 metre decks, cable cars to a 1,000 metre sky deck, an eastern train park with four landscapes, and a large southern bay with a sloping sandy seabed and an underwater garden.">
     <defs><linearGradient id="bay-depth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4e5c9"/><stop offset=".46" stop-color="#8accc7"/><stop offset="1" stop-color="#65b6bd"/></linearGradient></defs>
     <rect x="${WORLD.minX}" y="${WORLD.minZ}" width="${WORLD.width-WORLD.minX}" height="${WORLD.depth-WORLD.minZ}" rx="8" fill="#dce6c9"/>
     <rect x="${WORLD.minX}" y="${COAST.beachStart}" width="${WORLD.width-WORLD.minX}" height="${WORLD.depth-COAST.beachStart}" fill="#efdeb0"/>
@@ -39,6 +41,14 @@ export function mountTownMap(container,places,onVisit){
     <path d="M${WATER_PLAY.xMin} ${WATER_PLAY.shoreZ}V${WATER_PLAY.deepZ}H${WATER_PLAY.xMax}V${WATER_PLAY.shoreZ}" fill="none" stroke="#f8efca" stroke-width="1" stroke-dasharray="2 3"/>
     ${WATER_PLAY_BUOYS.map(buoy=>`<circle cx="${buoy.x}" cy="${buoy.z}" r="1.5" fill="${['#ed9a77','#f0d37a','#9cc4b7'][buoy.index%3]}"/>`).join('')}
     <path d="M${WORLD.minX} ${COAST.seaStart+2}H${WORLD.width}" stroke="#eaf4dd" stroke-width="3"/>
+    <g transform="translate(${GRID.x} ${GRID.z})">
+      <defs><pattern id="magic-cells" width="${GRID.unit}" height="${GRID.unit}" patternUnits="userSpaceOnUse"><path d="M${GRID.unit} 0H0V${GRID.unit}" stroke="#9876cc" stroke-width="1" fill="none"/></pattern></defs>
+      <rect x="${-edge}" y="${-edge}" width="${edge*2}" height="${edge*2}" rx="8" fill="#31285a"/>
+      <rect x="${-edge}" y="${-edge}" width="${edge*2}" height="${edge*2}" rx="8" fill="url(#magic-cells)"/>
+      <path d="M-115 0H115l-10-5M115 0l-10 5" fill="none" stroke="#64efe0" stroke-width="3"/>
+      <path d="M0 115V-115l-5 10M0-115l5 10" fill="none" stroke="#ffd27c" stroke-width="3"/>
+      <circle r="6" fill="white"/>
+    </g>
     <g fill="none" stroke="#f6efd8" stroke-linecap="round">${roads}</g>
     <rect x="${SQUARE.x-SQUARE.w/2}" y="${SQUARE.z-SQUARE.d/2}" width="${SQUARE.w}" height="${SQUARE.d}" rx="4" fill="#f0dfbf"/>
     ${buildings}${cube}
@@ -78,6 +88,7 @@ export function mountTownMap(container,places,onVisit){
     <ellipse cx="125" cy="550" rx="34" ry="28" fill="none" stroke="#f5dfae" stroke-width="6"/>
     <text class="map-area" x="112" y="74" data-screen-offset="-16" data-map-priority="3">WEST BANK</text>
     <text class="map-area" x="343" y="74" data-screen-offset="-16" data-map-priority="3">EAST BANK</text>
+    <text x="${GRID.x}" y="${GRID.z-edge-20}" class="map-area" data-map-priority="4">MAGIC LAND</text>
     <text x="-115" y="74" data-map-priority="2">WEST MARKET</text>
     <text x="515" y="74" data-map-priority="2">EAST MARKET</text>
     <text x="638" y="-248" class="map-area">NORTHERN RANGE</text>

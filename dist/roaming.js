@@ -1,6 +1,8 @@
 import { collides, moveWithCollisions, angleLerp } from './navigation.js';
 
 const CLEARANCE = 2.7;
+const ARRIVAL_RADIUS = 5.6;
+const LOCAL_RANGE = 120;
 const DIRECTIONS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
 const clock = () => globalThis.performance?.now?.() ?? Date.now();
 
@@ -131,6 +133,7 @@ export function createRoamingController({ obstacles, world, destinations, random
   const places = destinations.map((place, index) => Object.freeze({
     id: place.id ?? String(index), name: place.name ?? place.id ?? String(index),
     x: place.arrival?.x ?? place.x, z: place.arrival?.z ?? place.z,
+    arrivalSpread: place.arrivalSpread ?? ARRIVAL_RADIUS,
   })).filter(place => Number.isFinite(place.x) && Number.isFinite(place.z) && !blocked(place.x, place.z));
 
   function state(player, time) {
@@ -169,22 +172,33 @@ export function createRoamingController({ obstacles, world, destinations, random
     if (!choices.length) { s.until = time + 2; return; }
     const fresh = choices.filter(place => !s.recent.includes(place.id));
     if (fresh.length) choices = fresh;
-    // First trips are nearby, so the whole cast starts exploring promptly.
-    if (!s.visits) choices = choices.sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z)).slice(0, 5);
+    // Explore the local neighborhood before taking longer trips. This also
+    // limits simultaneous cross-town searches as the cast starts moving.
+    if (s.visits < 2) {
+      const distance = place => Math.hypot(place.x - player.x, place.z - player.z);
+      choices.sort((a, b) => distance(a) - distance(b));
+      choices = choices.slice(0, 3);
+      const local = choices.filter(place => distance(place) < LOCAL_RANGE + place.arrivalSpread);
+      if (currentPlayers.length > places.length) {
+        // A new visitor on the outskirts may have just one landmark on
+        // this bank. Avoid sending them across town for their first stop.
+        choices = local.length ? local : choices.slice(0, 1);
+      }
+    }
     const place = choices[Math.floor(roll() * choices.length)];
     let target = { x: place.x, z: place.z };
-    // Spread visitors around each arrival instead of stacking everyone on one
-    // exact point. Every offset must stay connected to the advertised entrance.
+    // Single doors have a small meeting area. At a market, use more of
+    // the promenade so several wide visitors can arrive side by side.
+    // Every offset must have an unobstructed path from the entrance.
     for (let i = 0; i < 8; i++) {
-      const angle = roll() * Math.PI * 2, distance = 1.8 + roll() * 3.8;
+      const angle = roll() * Math.PI * 2, distance = 1.8 + roll() * (place.arrivalSpread - 1.8);
       const point = { x: place.x + Math.cos(angle) * distance, z: place.z + Math.sin(angle) * distance };
       if (clearSegment(place, point, clearance)) { target = point; break; }
     }
     s.destination = Object.freeze({ ...place, ...target }); s.status = 'planning'; s.version++;
     queue.push({ player, s, version: s.version, target, visitors: [] });
   }
-  function finish(current, path) {
-    const s = current.s;
+  function finish(s, path) {
     // Keep only turns. All retained segments were checked during the search;
     // no smoothing may cut through a building corner or across the river.
     const simplified = [];
@@ -202,13 +216,31 @@ export function createRoamingController({ obstacles, world, destinations, random
     if (request.visitors.length) request = { ...request, visitors: nearby(request.player, currentPlayers) };
     const start = { x: request.player.x, z: request.player.z }, radius = request.player.radius ?? .6;
     const grid = gridFor(radius);
-    if (clearSegment(start, request.target, grid.clearance, request.visitors)) { finish(request, [request.target]); return null; }
+    if (clearSegment(start, request.target, grid.clearance, request.visitors)) { finish(request.s, [request.target]); return null; }
+    // Many neighboring streets meet at a right angle. Try the two
+    // corners directly before adding a local route to the shared A* queue.
+    if (Math.hypot(start.x - request.target.x, start.z - request.target.z) < LOCAL_RANGE) {
+      for (const bend of [{ x: start.x, z: request.target.z }, { x: request.target.x, z: start.z }]) {
+        if (blocked(bend.x, bend.z, grid.clearance)) continue;
+        if (clearSegment(start, bend, grid.clearance, request.visitors)
+          && clearSegment(bend, request.target, grid.clearance, request.visitors)) {
+          finish(request.s, [bend, request.target]);
+          return null;
+        }
+      }
+    }
     const from = gridJoin(start, radius, grid, request.visitors), to = gridJoin(request.target, grid.clearance, grid, request.visitors);
     if (from === null || to === null) { fail(request.s, time); return null; }
     const heap = new MinHeap(), records = new Map();
     records.set(from, { cost: 0, parent: -1, closed: false });
     heap.push({ id: from, cost: 0, priority: 0 });
-    return { ...request, from, to, start, heap, records, grid, expanded: 0, sliceExpanded: 0 };
+    // A local detour through a crowd can go stale while the search is
+    // queued. Retry with live positions instead of exploring the whole
+    // map for a gap around a visitor who may already have moved.
+    const distance = Math.hypot(start.x - request.target.x, start.z - request.target.z);
+    const limit = request.visitors.length && currentPlayers.length > places.length
+      ? Math.min(42000, 1500 + Math.ceil(distance * 40)) : 42000;
+    return { ...request, from, to, start, heap, records, grid, limit, expanded: 0, sliceExpanded: 0 };
   }
   function plan(time) {
     const deadline = clock() + 3.5;
@@ -218,8 +250,15 @@ export function createRoamingController({ obstacles, world, destinations, random
       if (!job) {
         // Bound concurrent search memory, but share CPU fairly. An impossible
         // route must not park the entire cast behind one large flood search.
-        const index = searches.size >= 8 || starts >= 2 ? queue.findIndex(request => request.heap) : 0;
-        if (!queue.length || index < 0) return;
+        if (!queue.length) return;
+        // In a crowded town, reserve up to two more searches for first
+        // trips. Start at most one priority request per frame, then share
+        // the usual time budget with journeys already in progress.
+        const firstTrip = starts === 0 && searches.size < 10 && currentPlayers.length > places.length
+          ? queue.findIndex(request => !request.heap && !request.s.visits) : -1;
+        const index = firstTrip >= 0 ? firstTrip : searches.size >= 8 || starts >= 2
+          ? queue.findIndex(request => request.heap) : 0;
+        if (index < 0) return;
         const request = queue.splice(index, 1)[0];
         if (request.heap) job = request;
         else { starts++; job = begin(request, time); if (job) searches.add(job); }
@@ -232,10 +271,10 @@ export function createRoamingController({ obstacles, world, destinations, random
       if (item.id === job.to) {
         const path = [job.target];
         for (let id = item.id; id !== -1; id = job.records.get(id).parent) path.push(pointAt(id));
-        path.reverse(); finish(job, path); searches.delete(job); job = null; continue;
+        path.reverse(); finish(job.s, path); searches.delete(job); job = null; continue;
       }
       record.closed = true; expanded++; job.expanded++; job.sliceExpanded++;
-      if (job.expanded > 42000) { searches.delete(job); fail(job.s, time); job = null; continue; }
+      if (job.expanded > job.limit) { searches.delete(job); fail(job.s, time); job = null; continue; }
       const point = pointAt(item.id), goal = pointAt(job.to);
       for (let direction = 0; direction < DIRECTIONS.length; direction++) {
         const [dx, dz] = DIRECTIONS[direction], x = point.x + dx, z = point.z + dz;
@@ -252,6 +291,34 @@ export function createRoamingController({ obstacles, world, destinations, random
   function nearby(player, players) {
     return [...players,...dynamicObstacles(player)].filter(other => other !== player && Math.hypot(other.x - player.x, other.z - player.z) < Math.max(12, (player.radius ?? .6) + (other.radius ?? .6) + 2))
       .map(other => ({ x: other.x, z: other.z, radius: (other.radius ?? .6) + .08 }));
+  }
+  function alternateArrival(player, s, visitors) {
+    // When the meeting spot fills up, walk to another point on the same
+    // entrance. A free point across a wall or river is never a valid shortcut.
+    const place = places.find(place => place.id === s.destination.id);
+    // The visitor's leading edge can enter a busy plaza even when the
+    // center cannot. Never stand farther than one extra arrival radius away.
+    const reach = place.arrivalSpread + Math.min(place.arrivalSpread, player.radius ?? .6);
+    const distance = Math.hypot(player.x - place.x, player.z - place.z);
+    if (distance > 2 * reach) return false;
+    // A wide visitor may already be at the entrance, stalled behind another
+    // visitor. Let it stop there instead of backing out to a ring of points.
+    if (distance <= reach && clearSegment(place, player, player.radius)) {
+      const point = { x: player.x, z: player.z };
+      s.destination = Object.freeze({ ...place, ...point });
+      finish(s, [point]);
+      return true;
+    }
+    const angle = Math.atan2(player.z - place.z, player.x - place.x);
+    for (const turn of [0, 1, -1, 2, -2, 3, -3, 4]) {
+      const direction = angle + turn * Math.PI / 4;
+      const point = { x: place.x + Math.cos(direction) * reach, z: place.z + Math.sin(direction) * reach };
+      if (!clearSegment(player, point, player.radius, visitors) || !clearSegment(place, point, player.radius)) continue;
+      s.destination = Object.freeze({ ...place, ...point });
+      finish(s, [point]);
+      return true;
+    }
+    return false;
   }
   function walk(player, s, players, dt, time) {
     const radius = player.radius ?? .6;
@@ -270,11 +337,13 @@ export function createRoamingController({ obstacles, world, destinations, random
       // lets the next search back out or take another crossing. Keep these
       // temporary circles out of the shared, persistent static routing grids.
       const visitors = nearby(player, players);
+      player.moving = false;
+      if (visitors.length && alternateArrival(player, s, visitors)) return;
       if (visitors.length) {
         cancel(s); s.status = 'planning';
         queue.push({ player, s, version: s.version, target: { x: s.destination.x, z: s.destination.z }, visitors });
       } else fail(s, time);
-      player.moving = false; return;
+      return;
     }
     const surroundings = nearby(player, players), movementObstacles = [staticCollider, ...surroundings];
     const heading = Math.atan2(target.x - player.x, target.z - player.z), amount = Math.min(distance, s.speed * dt);

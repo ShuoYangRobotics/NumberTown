@@ -201,14 +201,14 @@ test('public cancel preserves external focus and cleanup removes every keyboard/
   assert.equal(f.state.begins, begins); assert.deepEqual(f.state.selected, []);
 });
 
-test('the expanded cast accepts 31 through 70 and rejects 71', () => {
-  const f = setup(70, 0);
-  for (const number of [31, 35, 40, 41, 48, 50, 51, 55, 60, 61, 64, 69, 70, 0]) {
+test('the expanded cast accepts 31 through 110 and rejects 111', () => {
+  const f = setup(110, 0);
+  for (const number of [31, 35, 40, 41, 48, 50, 51, 55, 60, 61, 64, 69, 70, 71, 73, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 0]) {
     f.canvas.focus(); f.key('keydown', 'Tab'); f.key('keyup', 'Tab');
     f.type(String(number)); f.key('keydown', 'Enter');
     assert.equal(f.state.selected.at(-1), number);
   }
-  f.input.focus(); f.type('71'); f.clickGo();
-  assert.equal(f.status.textContent, 'Choose 0–70');
-  assert.deepEqual(f.state.selected, [31, 35, 40, 41, 48, 50, 51, 55, 60, 61, 64, 69, 70, 0]);
+  f.input.focus(); f.type('111'); f.clickGo();
+  assert.equal(f.status.textContent, 'Choose 0–110');
+  assert.deepEqual(f.state.selected, [31, 35, 40, 41, 48, 50, 51, 55, 60, 61, 64, 69, 70, 71, 73, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 0]);
 });

@@ -4,6 +4,7 @@ import * as THREE from '../dist/vendor/three.module.js';
 import { createNumberblobs, createNumberblobSimulation, NUMBERBLOB_COUNT, NUMBERBLOB_DIAMETER, NUMBERBLOB_COLORS } from '../dist/numberblobs.js';
 import { createPetRoadGraph, createPetSimulation } from '../dist/town-pets.js';
 import { WORLD, OBSTACLES, FRIEND_STARTS, NUMBERBLOB_HOMES, LANDMARKS } from '../dist/world-data.js';
+import { startingForm } from '../dist/play-forms.js';
 import { CHARACTERS, getCharacterMetrics } from '../dist/character-data.js';
 import { TERRAIN_OBSTACLES, groundHeight } from '../dist/terrain-data.js';
 import { PARK_OBSTACLES } from '../dist/park.js';
@@ -20,7 +21,7 @@ const apart = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const near = (a, b, tolerance = 1e-6) => assert.ok(Math.abs(a - b) < tolerance, `${a} != ${b}`);
 
 test('ninety colorful Numberblobs reuse the road graph and spawn clear of all characters and pets', () => {
-  const players = CHARACTERS.map((character, index) => ({ number: character.number, ...FRIEND_STARTS[index], y: 0, ...getCharacterMetrics(character.number) }));
+  const players = CHARACTERS.map((character, index) => ({ number: character.number, ...FRIEND_STARTS[index], y: 0, ...getCharacterMetrics(startingForm(character.number)) }));
   const pets = createPetSimulation({ ...options, players });
   const visitors = [...players, ...pets.animalPoses()];
   const sim = createNumberblobSimulation({ ...options, players: visitors });
@@ -129,9 +130,17 @@ test('all bodies are unit spheres with physically hinged upper halves, attached 
   assert.equal(residents.root.parent, null); assert.equal(disposedGeometries, 4); assert.equal(disposedMaterials, 1);
 });
 
-test('all selectable numberblocks, 20 pets, and 90 Numberblobs share the town without overlaps or permanent traffic jams', () => {
-  const players = CHARACTERS.map((character, index) => ({ number: character.number, ...FRIEND_STARTS[index], y: 0,
-    height: character.height, ...getCharacterMetrics(character.number), yaw: 0, moving: false }));
+for (const layout of ['illustrated designs', 'towers']) {
+  test(`all selectable numberblocks in their ${layout}, 20 pets, and 90 Numberblobs share the town without overlaps or permanent traffic jams`, () => {
+    checkTownTraffic(layout);
+  });
+}
+
+function checkTownTraffic(layout) {
+  const players = CHARACTERS.map((character, index) => ({
+    number: character.number, ...FRIEND_STARTS[index], y: 0, yaw: 0, moving: false,
+    ...getCharacterMetrics(layout === 'towers' ? startingForm(character.number) : character),
+  }));
   const active = players.find(player => player.number === 27), original = { ...active };
   const pets = createPetSimulation({ ...options, players });
   const sim = createNumberblobSimulation({ ...options, players: [...players, ...pets.animalPoses()] });
@@ -163,4 +172,4 @@ test('all selectable numberblocks, 20 pets, and 90 Numberblobs share the town wi
     `Numberblock ${player.number} never reaches a destination: ${JSON.stringify(controller.stateFor(player))}`);
   for (const blob of sim.blobs) assert.ok(blob.distanceWalked > 80, `${blob.id} remained stuck`);
   for (const pet of pets.pets) assert.ok(pet.distanceWalked > 80, `${pet.id} remained stuck`);
-});
+}

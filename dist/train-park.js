@@ -1,5 +1,7 @@
 import * as THREE from './vendor/three.module.js';
-import { WORLD, MOUNTAINS } from './geography.js';
+import { WORLD, MOUNTAINS, COAST } from './geography.js';
+import { collides } from './navigation.js';
+import { OBSTACLES } from './world-data.js';
 
 const TAU = Math.PI * 2;
 const freeze = value => Object.freeze(value);
@@ -65,22 +67,28 @@ const TREES = [
 ];
 const ROCKS = [[542, 149, 3.5], [579, 140, 2.3], [593, 181, 3], [673, 154, 2], [731, 163, 2.3], [711, 287, 2.1]];
 const PEAKS = [[693, 246, 10, 20], [710, 251, 12, 27], [725, 250, 8, 18]];
+// Keep the ticket house beside the entrance, clear of the broad northern
+// landing needed by a fully unfolded 110-cube row. Local scenery coordinates.
+const ticketHouse = {x:454, z:191, w:13, d:14};
 export const TRAIN_OBSTACLES = freeze([
   ...[187, 243].map(z => freeze({ id: `railway-entrance-${z}`, kind: 'pole', x: 465, z, radius: .3 })),
-  freeze({ id: 'railway-ticket-house', kind: 'building', x: 453, z: 168, w: 13, d: 14 }),
+  freeze({ id: 'railway-ticket-house', kind: 'building', x: ticketHouse.x-ticketHouse.w/2, z: ticketHouse.z-ticketHouse.d/2, w: ticketHouse.w, d: ticketHouse.d }),
   freeze({ id: 'railway-farm-barn', kind: 'building', x: 561, z: 244, w: 19, d: 14 }),
   ...TREES.map(([x, z], i) => freeze({ id: `railway-tree-${i}`, kind: 'tree', x, z, radius: .7 })),
   ...ROCKS.map(([x, z, radius], i) => freeze({ id: `railway-rock-${i}`, kind: 'rock', x, z, radius })),
   ...PEAKS.map(([x, z, radius], i) => freeze({ id: `railway-peak-${i}`, kind: 'rock', x, z, radius })),
 ].map(obstacle=>freeze({...obstacle,x:obstacle.x+TRAIN_PARK_OFFSET.x})));
+export function isAtTrainPark(x, z) {
+  const { minX, maxX, minZ, maxZ } = TRAIN_PARK.bounds;
+  return x >= minX - 5 && x <= maxX + 5 && z >= minZ - 3 && z <= maxZ + 5;
+}
+const easternEdge = Math.max(...OBSTACLES.map(o => o.x + (o.radius ?? o.w)));
 function blocked(x, z, radius) {
-  if(x-radius<(WORLD.minX??0)+WORLD.margin||x+radius>WORLD.width-WORLD.margin||z-radius<MOUNTAINS.maxZ+.05||z+radius>WORLD.depth-WORLD.margin)return true;
-  return TRAIN_OBSTACLES.some(obstacle => {
-    if (obstacle.radius != null) return Math.hypot(x - obstacle.x, z - obstacle.z) < radius + obstacle.radius;
-    const dx = Math.max(obstacle.x - x, 0, x - obstacle.x - obstacle.w);
-    const dz = Math.max(obstacle.z - z, 0, z - obstacle.z - obstacle.d);
-    return Math.hypot(dx, dz) < radius;
-  });
+  // Keep the boarding prompt within reach. A long row can otherwise extend
+  // onto the beach beyond the walking area or back into the eastern houses.
+  return !isAtTrainPark(x, z) || z - radius < MOUNTAINS.maxZ + .05 || z + radius >= COAST.seaStart
+    || collides(x, z, TRAIN_OBSTACLES, WORLD, radius)
+    || (x - radius <= easternEdge && collides(x, z, OBSTACLES, WORLD, radius));
 }
 export function createTrainState() {
   return { rider: null, riderRadius: 1.2, progress: 0, distance: 0, motionTime: 0, speed: 0 };
@@ -98,13 +106,14 @@ export function boardingPoint(state) {
     }
   }
   // Long horizontal forms cannot fit between the northern rail and mountains.
-  // Let the local bend search grow with the body's diameter: Sixty's widest
-  // form needs about 106 units from the northernmost rail to a clear verge.
+  // On the north bend a 110-wide row fits in a very short stretch
+  // beside the track. Search the inside edge of the verge as well.
   const maxExitDistance = radius * 2 + 64;
   const searchDistance = Math.max(96, Math.ceil(maxExitDistance / 6) * 6);
-  for(let distance=12;distance<=searchDistance;distance+=6)for(const direction of [-1,1]){
+  const step = radius > 49 ? .125 : radius > 45 ? .5 : radius > 40 ? 1 : 6;
+  for(let distance=12;distance<=searchDistance;distance+=step)for(const direction of [-1,1]){
     const nearby=trainPose(pose.progress+direction*distance/TRAIN_TRACK_LENGTH);
-    for(const extra of [0,2,4]){
+    for(const extra of (radius > 45 ? [-1.5,0,2,4] : [0,2,4])){
       const point={x:nearby.x+nearby.outward.x*(offset+extra),z:nearby.z+nearby.outward.z*(offset+extra)};
       if(Math.hypot(point.x-pose.x,point.z-pose.z)<=maxExitDistance&&!blocked(point.x,point.z,radius))return point;
     }
@@ -240,11 +249,16 @@ function station(root, batch) {
   box(group, 477, .09, 215, 10, .18, 52, '#e4d4ae', 'Station platform');
   // Tactile platform edge and open boarding gap are flush enough to walk over.
   for (let z = 191; z <= 239; z += 2) batch.part(BOX, '#f3c65c', [481.1, .19, z], [.6, .06, 1.3], [], { feature: 'platform edge' });
-  box(group, 459.5, 3.9, 175, 13, 7.8, 14, '#efc096', 'Ticket house');
-  const roof = mesh(group, new THREE.ConeGeometry(11, 4.2, 4), '#467b79', 'Station roof'); roof.position.set(459.5, 9.9, 175); roof.rotation.y = Math.PI / 4; roof.scale.z = 1.05;
-  box(group, 459.5, 2.4, 182.07, 3.3, 4.8, .12, '#4c7777', 'Station door');
-  for (const x of [455.8, 463.2]) box(group, x, 4.8, 182.13, 2.5, 2.8, .14, '#c5e3dd', 'Station window');
-  textSign(group, 'ADVENTURE RAILWAY', 459.5, 7, 182.2, 12);
+  const {x:tx, z:tz, w, d} = ticketHouse;
+  const front=tz+d/2;
+  box(group, tx, 3.9, tz, w, 7.8, d, '#efc096', 'Ticket house');
+  // Orient the four-sided roof before Three.js measures it. The corners of
+  // a rotated bounding box would reach past the park entrance.
+  const roof = new THREE.ConeGeometry(11, 4.2, 4).scale(1, 1, 1.05).rotateY(Math.PI / 4);
+  mesh(group, roof, '#467b79', 'Station roof').position.set(tx, 9.9, tz);
+  box(group, tx, 2.4, front+.07, 3.3, 4.8, .12, '#4c7777', 'Station door');
+  for (const x of [tx-3.7, tx+3.7]) box(group, x, 4.8, front+.13, 2.5, 2.8, .14, '#c5e3dd', 'Station window');
+  textSign(group, 'ADVENTURE RAILWAY', tx, 7, front+.2, 12);
   // The gate is offset from the train's outer lane and the road remains broad.
   for (const z of [187, 243]) {
     batch.beam('#538d89', [465, 0, z], [465, 11.4, z], .24, { feature: 'entrance post' });

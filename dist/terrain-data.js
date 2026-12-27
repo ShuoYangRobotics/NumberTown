@@ -44,7 +44,7 @@ export const BEACH_LANDMARK = Object.freeze({ id: 'beach', name: 'Seaside beach'
 export const WATER_PLAY_LANDMARK = Object.freeze({ id: 'water-play', name: 'Water play', description: 'Follow the sandy beach into the turquoise bay and play with the floating beach ball.', x: 160, z: 410, radius: 31, arrival: Object.freeze({ x: 160, z: 403 }) });
 export const UNDERWATER_LANDMARK = Object.freeze({ id: 'seabed', name: 'Underwater garden', description: 'Explore the deep sandy floor beneath the clear blue bay.', x: 125, z: 535, radius: 110, arrival: Object.freeze({ x: 125, z: 535 }) });
 export const MOUNTAIN_LANDMARK = Object.freeze({ id: 'mountains', name: 'Mountain view', description: 'Look up at the rugged peaks and the river gorge.', x: 130, z: 79, radius: 34, arrival: Object.freeze({ x: 130, z: 79 }) });
-export const HILL_TREES = Object.freeze([.12, .75, 1.24, 1.98, 2.65, 3.35, 4.95, 5.5].map((angle, index) => Object.freeze({ x: HILL.x + Math.cos(angle) * (30 + index % 3), z: HILL.z + Math.sin(angle) * (30 + index % 3), height: 4.5 + index % 3 * .6, radius: 1.8 })));
+export const HILL_TREES = Object.freeze([.12, .75, 1.24, 1.98, 2.65, 3.35, 5.06, 5.5].map((angle, index) => Object.freeze({ x: HILL.x + Math.cos(angle) * (30 + index % 3), z: HILL.z + Math.sin(angle) * (30 + index % 3), height: 4.5 + index % 3 * .6, radius: 1.8 })));
 export const BEACH_UMBRELLAS = Object.freeze([[54, 384], [104, 386], [189, 384], [294, 385], [350, 384], [405, 386]].map(([x, z], index) => Object.freeze({ x, z, index, radius: 2.9 })));
 export const WATER_PLAY_BUOYS = Object.freeze([
   ...[WATER_PLAY.xMin, WATER_PLAY.xMax].flatMap(x => Array.from({ length: 10 }, (_, index) => ({ x, z: WATER_PLAY.shoreZ + (index + .5) * (WATER_PLAY.deepZ - WATER_PLAY.shoreZ) / 10 }))),
@@ -76,9 +76,9 @@ export const TERRAIN_OBSTACLES = Object.freeze([
   ...SUMMIT_OBSTACLES, ...CABLE_OBSTACLES,
   // The beach opens into the bay. Ordinary rectangle collisions keep the
   // whole footprint inside its sides and the offshore swimming boundary.
-  { id: 'open-sea-west', kind: 'sea', x: -500, z: COAST.seaStart, w: WATER_PLAY.xMin + 500, d: WATER_PLAY.deepZ - COAST.seaStart },
+  { id: 'open-sea-west', kind: 'sea', x: WORLD.minX - 1, z: COAST.seaStart, w: WATER_PLAY.xMin - WORLD.minX + 1, d: WATER_PLAY.deepZ - COAST.seaStart },
   { id: 'open-sea-east', kind: 'sea', x: WATER_PLAY.xMax, z: COAST.seaStart, w: WORLD.width + 500 - WATER_PLAY.xMax, d: WATER_PLAY.deepZ - COAST.seaStart },
-  { id: 'open-sea', kind: 'sea', x: -500, z: WATER_PLAY.deepZ, w: WORLD.width + 1000, d: COAST.seaEnd - WATER_PLAY.deepZ + 100 },
+  { id: 'open-sea', kind: 'sea', x: WORLD.minX - 1, z: WATER_PLAY.deepZ, w: WORLD.width - WORLD.minX + 2, d: COAST.seaEnd - WATER_PLAY.deepZ + 100 },
   ...HILL_DECK_RAILS.map(rail => ({ id: rail.id, kind: 'rail', x: Math.min(rail.x1,rail.x2)-.1, z: Math.min(rail.z1,rail.z2)-.1, w: Math.abs(rail.x2-rail.x1)+.2, d: Math.abs(rail.z2-rail.z1)+.2 })),
   { id: 'deck-telescope', kind: 'furniture', ...HILL_TELESCOPE },
   ...BRIDGES.flatMap(bridge => [-1, 1].map(side => ({ id: `${bridge.id}-${side < 0 ? 'north' : 'south'}-rail`, kind: 'rail', x: bridge.x - (bridge.span - 14) / 2 - .1, z: bridge.z + side * (bridge.width / 2 + .2) - .1, w: bridge.span - 14 + .2, d: .2 }))),

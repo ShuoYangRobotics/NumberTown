@@ -84,7 +84,7 @@ test('landmark arrivals and all neighborhoods connect to the town square for a w
 });
 
 test('the expanded banks have sixty-five west homes, twenty-five east homes, and thirty spacious stores', () => {
-  assert.deepEqual(WORLD, { width: 1040, depth: 690, minX: -320, minZ: -760, margin: 2 });
+  assert.deepEqual(WORLD, { width: 1070, depth: 690, minX: -600, minZ: -760, margin: 2 });
   assert.equal(BUILDINGS.filter(b => b.kind === 'house' && b.bank === 'west').length, 65);
   assert.equal(BUILDINGS.filter(b => b.kind === 'house' && b.bank === 'east').length, 25);
   assert.equal(BUILDINGS.filter(b => ['shop', 'bakery', 'cafe'].includes(b.kind)).length, 30);

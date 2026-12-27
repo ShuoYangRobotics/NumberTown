@@ -22,9 +22,15 @@ Paths below are relative to the repository root.
 | `dist/game.js` | Scene setup, camera, input, selection, game loop, and interface integration |
 | `dist/character-data.js` | Number identities, cube layouts, display dimensions, and collision sizes |
 | `dist/characters3d.js` | Character geometry, expressions, accessories, and animation |
+| `dist/eighty.js` | Eighty’s six arms, mask, badge, cape animation, and placement of the face and feet on special shapes |
+| `dist/eighties.js`, `dist/nineties.js`, `dist/hundreds.js` | Facial details, colors and accessories for 81–110 |
+| `dist/play-forms.js` | Starting towers and shape order during play |
+| `dist/shape-gallery.js` | SVG previews and direct selection of arrangements |
 | `dist/arrangements.js` | Factor rectangles and cuboids, connected silhouettes, seeded random growth, and safe shape placement |
 | `dist/character-shortcut.js` | Tab-and-number selection, validation, and focus behavior |
 | `dist/geography.js` | Shared world bounds, river course, coast, bridges, hills, and activity offsets |
+| `dist/magic-land.js` | Grid bounds, coordinate conversion, stage choreography and temporary black-and-white character materials |
+| `dist/magic-plot.js` | Live position, north-up coordinate plot and grid resizing |
 | `dist/world-data.js` | Buildings, roads, scenery obstacles, destinations, and spawn positions |
 | `dist/world3d.js` | Town geometry, spinning cube statue, pond, vegetation, and furniture |
 | `dist/terrain-data.js`, `dist/terrain.js` | Walking heights and collision data; river, bridges, hill, beach, and sea rendering |
@@ -64,11 +70,23 @@ Paths below are relative to the repository root.
 
 ## Working with game data
 
-World coordinates use **+x east, +z south, and y up**. The world is 1,360 units wide, from x = −320 to 1040; z runs from −760 to 690, making its full north–south span 1,450 units. Shared geographic data drives rendering, collision boundaries, and the map. Keep these representations aligned when changing a place. The town island ends at the coastline; the bay has its own sloping sand geometry and a transparent water surface. The seabed uses the same height function as walking and wildlife, reaching −18 beyond the 120-unit descent.
+World coordinates use **+x east, +z south, and +y up**. The world spans **1,670 × 1,450** units, from x = −600 to 1070 and z = −760 to 690. `WORLD.width` is the eastern boundary. Use `WORLD.width - WORLD.minX` for the horizontal span. Shared geographic data drives rendering, collision boundaries, and the map. Keep these representations aligned when changing a place.
 
-Characters are identified by their **number**, from 0 through 70. The cast has 71 entries, so its length is not its highest number. Zero has no occupied cube cells but has finite display and navigation dimensions. One through Seventy have exactly their number of unit cubes.
+Magic Land uses a local graph with **+X east, +Y north, and +Z up**. Its origin is at world (x, z) = (−460, 218), with 12 blocks per graph unit and ground axes from −10 to 10. Use `plotPosition(player, height)` for the conversion. The plot shows (X, Y) with north up regardless of camera rotation. Crossing the edge swaps the model’s materials and restores them on exit. The underlying cube colors stay intact.
 
-Arrangement changes preserve number identity, exact cube count and the color/outline multiset. Every arrangement uses unique integer grid cells connected through cube faces. `createCrazyArrangement(number, seed)` generates a deterministic bounded random form; Shift + T supplies a fresh seed. Shape metadata labels irregular bodies without treating their bounding rectangle as a filled body. Arrangement changes preserve number identity and cube colors. Use the current definition for geometry, collision size, and shape-specific speech. Math facts distinguish a number property, such as 27 being a cube number, from the shape currently being shown. The game limits number dialogue to the selected character; nearby cats and dogs have their own brief greeting bubbles and calls. Pet and number movement share dynamic collision avoidance without adding moving pets to cached static navigation grids. Animal encounters share the same speech pipeline, with global and per-species cooldowns. Swimming stores the absolute feet height in `swimY`; camera, carrying, immersion and character rendering all use that height. Empty trains never advance their motion clock. Switching characters and fast travel disembark before changing the active friend or position.
+The town island ends at the coastline; the bay has its own sloping sand geometry and a transparent water surface. The seabed uses the same height function as walking and wildlife, reaching −18 beyond the 120-unit descent.
+
+Characters are identified by their **number**, from 0 through 110. The cast has 111 entries. Use the last character’s number as the upper selection bound. Zero has no occupied cube cells but has finite display and navigation dimensions. Numbers 1–110 have exactly their number of unit cubes, totaling 6,105.
+
+Keep the illustrated designs in `CHARACTERS` for portraits and reference. Use `startingForm(number)` and its metrics when spawning a player or roaming friend. The play cycle moves the existing single column to the front, then follows the canonical order without duplicating the column. The gallery and keyboard share the `playForms(number)` cycle. The [shape counts](SHAPES.md) total 5,505 entries, including Zero’s smile, One’s cube, and Two’s three orientations. Fresh random shapes made with Shift + T are outside that count.
+
+The first designs for 91–100 pair a flat picture or staircase with 3D builds. Most of their small sculptures start with a 30-cell silhouette repeated in three layers, then add the ones. One Hundred’s castle has 80 wall cubes around the courtyard, 12 in the towers, and 8 battlements.
+
+For 101–110, the first two special forms are a picture and a 3D model. The gallery adds two entries per number, from 102 for 101 to 120 for 110. The models in `HUNDRED_MODELS` use a core of 100 cells. Keep the colored extras in character order when adapting a model for another number. One Hundred and Five’s fourteen steps are the widest illustrated design, with a ground radius of `Math.hypot(7, 0.5)`. Check gates, ramps, arrival points and room to turn when adding a wider friend.
+
+Arrangement changes preserve number identity, exact cube count and the color/outline multiset. Every arrangement uses unique integer grid cells connected through cube faces. `createCrazyArrangement(number, seed)` generates a deterministic bounded random form; Shift + T supplies a fresh seed. Shape metadata labels irregular bodies without treating their bounding rectangle as a filled body. Use the current definition for geometry, collision size, and shape-specific speech. Math facts distinguish a number property, such as 27 being a cube number, from the shape currently being shown. The game limits number dialogue to the selected character; nearby cats and dogs have their own brief greeting bubbles and calls. Pet and number movement share dynamic collision avoidance without adding moving pets to cached static navigation grids. Animal encounters share the same speech pipeline, with global and per-species cooldowns. Swimming stores the absolute feet height in `swimY`; camera, carrying, immersion and character rendering all use that height. Empty trains never advance their motion clock. Switching characters and fast travel disembark before changing the active friend or position.
+
+After changing the shape collection, run `node scripts/shape-catalogue.mjs` to rebuild the [shape guide](SHAPES.md) from the playable galleries.
 
 ## Tests
 
@@ -86,7 +104,7 @@ The equivalent command without npm is:
 node --test --test-concurrency=1 tests/*.test.js
 ```
 
-Tests cover character geometry and arrangements, counts, controls, collision and terrain behavior, roaming and scenic stays, football, beach ball physics, shallow-water boundaries, park animation, math facts, and speech conversion. Test files run sequentially so CPU-heavy suites do not compete with roaming frame-budget checks.
+Tests cover character geometry and arrangements, counts, controls, Magic Land dialogue, collision and terrain behavior, roaming and scenic stays, football, beach ball physics, shallow-water boundaries, park animation, math facts, and speech conversion. Test files run sequentially so CPU-heavy suites do not compete with roaming frame-budget checks.
 
 Run the Python launcher tests with Python 3.9+:
 
@@ -100,11 +118,13 @@ Open [http://127.0.0.1:5181/?debug=1](http://127.0.0.1:5181/?debug=1) for coordi
 
 For interface or rendering changes, check the affected behavior in the browser as well as the relevant tests. Useful checks include Zero and a wide transformed character, number entry and keyboard focus, touch controls at a narrow viewport, collision near scenery, and the map’s destination buttons. Changes to character speech should keep the displayed equation intact and stop the previous voice when switching friends.
 
+In [Magic Land](PLAYING.md#magic-land), rotate the camera and confirm that the plot keeps north at the top. Switch acts, leave the stage view by walking, and check that colors return when the friend exits the grid. Test changing shape both inside and outside the grid.
+
 See the [playing guide](PLAYING.md) for the expected controls and activities.
 
-The current geographic bounds are x = −320 to 1040, z = −760 to 690. `WORLD.width` remains the east boundary; use `WORLD.width - WORLD.minX` for the horizontal span. Houses/stores are generated in `world-data.js`, and each bank’s counts appear in `?debug=1` diagnostics. The train park’s authored scenery is offset through `TRAIN_PARK_OFFSET`, while all public coordinates and physics use world space.
+Houses and stores are generated in `world-data.js`, and each bank’s counts appear in `?debug=1` diagnostics. The train park’s authored scenery is offset through `TRAIN_PARK_OFFSET`, while all public coordinates and physics use world space.
 
-Number encounters use body-edge distance and vertical separation. Only the active visible character speaks, with a shared 12-second quiet interval, a 45-second unordered-pair cooldown, and alternating solo/nearby math. Named voices must be recognized natural English voices; browser-default English is the fallback. Speaker identities are deduplicated across quality variants, preferring premium/enhanced local voices. Each of the 71 characters has a stable pitch/pace combination, within pitch 0.90–1.16 and rate 0.90–1.08, at full volume. Adjacent profiles contrast even with one installed voice.
+Number encounters use body-edge distance and vertical separation. Only the active visible character speaks, with a shared 12-second quiet interval, a 45-second unordered-pair cooldown, and alternating solo/nearby math. Named voices must be recognized natural English voices; browser-default English is the fallback. Speaker identities are deduplicated across quality variants, preferring premium/enhanced local voices. Each of the 111 characters has a stable pitch/pace combination, within pitch 0.90–1.16 and rate 0.90–1.08, at full volume. Adjacent profiles contrast even with one installed voice.
 
 Dog greetings use `dist/assets/audio/dog-bark.wav`, a bundled recording decoded once when sound is enabled. A pending greeting is canceled if sound is muted, the friend changes, or another pet call replaces it. The debug panel shows `pets.audio.bark` (`idle`, `loading`, `ready`, or `unavailable`) and pending/playing state. Fetch or decoding failure leaves the game and cat calls working.
 

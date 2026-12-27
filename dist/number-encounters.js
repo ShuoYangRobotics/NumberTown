@@ -2,7 +2,7 @@
 import { CHARACTERS } from './character-data.js';
 
 const numbers = new Set(CHARACTERS.map(character => character.number));
-const maxSpan = Math.max(...numbers); // Even a single column of Seventy can reach a friend above it.
+const maxSpan = Math.max(...numbers); // Every friend can become a single column of unit cubes.
 const finite = Number.isFinite;
 const pairKey = (a, b) => `${Math.min(a, b)}:${Math.max(a, b)}`;
 const valid = player => player && numbers.has(player.number) && player.visible !== false && player.onFoot !== false

@@ -5,7 +5,7 @@ export const BASE_DECK = Object.freeze({ x:-32, z:61, width:44, depth:36, height
 export const SKY_DECK = Object.freeze({ x:-32, z:-584, width:104, depth:88, height:1000 });
 export const BASE_LANDMARK = Object.freeze({
   id:'cable-base', name:'Cable car', x:BASE_STATION.x, z:BASE_STATION.z, radius:24,
-  arrival:Object.freeze({x:BASE_STATION.x,z:BASE_STATION.z+12}),
+  arrival:Object.freeze({x:BASE_STATION.x,z:BASE_STATION.z+13}),
   description:'Board the gondola for the 1,000 m sky deck.',
 });
 export const SKY_LANDMARK = Object.freeze({

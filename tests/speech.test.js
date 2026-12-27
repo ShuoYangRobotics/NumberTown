@@ -77,7 +77,13 @@ test('ordinary words, labels, hyphenated names, punctuation, and existing spoken
   assert.equal(toSpokenMath('Twenty-One: 22-1=21. Excited?'), 'Twenty-One: 22 minus 1 equals 21. Excited?');
 });
 
-test('every existing math fact for Zero through Seventy has speakable operators and unchanged display text', () => {
+test('triple-digit names and calculations keep every digit', () => {
+  assert.equal(toSpokenMath('One Hundred and Three! 100+3=103.'), 'One Hundred and Three! 100 plus 3 equals 103.');
+  assert.equal(toSpokenMath('110×109=11990'), '110 times 109 equals 11990');
+  assert.equal(toSpokenMath('110-10=100'), '110 minus 10 equals 100');
+});
+
+test('every existing math fact for Zero through One Hundred and Ten has speakable operators and unchanged display text', () => {
   let arithmetic = 0, prose = 0;
   for (const { number } of CHARACTERS) {
     const facts = getMathFacts(number), original = [...facts];

@@ -91,7 +91,7 @@ test('novelty, whispering, singing and robotic voices are never selected', () =>
 test('unknown English names fall back to the browser default rather than guessing at timbre', () => {
   for (const list of [[], null, {}, 'English', [voices[4]], [null, {}, { lang: 'en-US' }],
     [voice('Unknown Robot', 'en-US', true, { default: true })], [voice('English Meadow')]]) {
-    for (const number of [0, 16, 28, 40, 50, 51, 60, 61, 66, 70]) assert.deepEqual(getVoiceProfile(number, list), getVoiceProfile(number));
+    for (const { number } of CHARACTERS) assert.deepEqual(getVoiceProfile(number, list), getVoiceProfile(number));
   }
 });
 
@@ -152,6 +152,10 @@ test('deduplication prefers reliable local speech and resolves equal-quality var
 test('late voice availability keeps settings stable, Zero is distinct, and invalid identities use One', () => {
   assert.notDeepEqual(getVoiceProfile(0), getVoiceProfile(1));
   assert.notDeepEqual(getVoiceProfile(50), getVoiceProfile(1));
+  assert.notDeepEqual(getVoiceProfile(90), getVoiceProfile(1));
+  assert.notDeepEqual(getVoiceProfile(100), getVoiceProfile(1));
+  assert.deepEqual(sound(getVoiceProfile(100)), { pitch: 1.08, rate: 1.00, volume: 1 });
+  assert.notDeepEqual(getVoiceProfile(110), getVoiceProfile(1));
   for (const { number } of CHARACTERS) assert.deepEqual(sound(getVoiceProfile(number, voices)), sound(getVoiceProfile(number)));
   for (const invalid of [-1, CHARACTERS.at(-1).number + 1, 1.5, NaN, Infinity, undefined, null, '', '  ', true, {}, [], Symbol('invalid')]) {
     assert.deepEqual(getVoiceProfile(invalid, voices), getVoiceProfile(1, voices));

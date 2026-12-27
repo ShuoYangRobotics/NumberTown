@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { startingForm } from '../dist/play-forms.js';
 import { createRoamingController } from '../dist/roaming.js';
 import { shouldStayAtScenicSpot } from '../dist/scenic-stay.js';
 import { collides } from '../dist/navigation.js';
@@ -81,6 +82,24 @@ test('friends yield around one another without overlapping or becoming permanent
   for (const player of players) assert.ok(controller.stateFor(player).visits >= 1, 'A friend remained trapped behind another visitor');
 });
 
+test('a visitor walks to a free spot at the same entrance when the original meeting point is occupied', () => {
+  const world = { width: 100, depth: 60, margin: 1 };
+  const player = friend(1, 15, 30, 2.6), waiting = Object.freeze(friend(2, 81.8, 30, 2.6));
+  // The first offset from the door with a zero roll is exactly (81.8, 30).
+  const controller = createRoamingController({ obstacles: [], world, destinations: [place('door', 80, 30)], random: () => 0 });
+  for (let frame = 0; frame < 600 && !controller.stateFor(player).visits; frame++) {
+    const { x, z } = player;
+    controller.update([player, waiting], waiting, .1, frame / 10);
+    assert.ok(Math.hypot(player.x - x, player.z - z) <= .2, 'a retargeted walk may not teleport');
+    assert.ok(Math.hypot(player.x - waiting.x, player.z - waiting.z) >= player.radius + waiting.radius);
+  }
+  const { destination, visits } = controller.stateFor(player);
+  assert.equal(visits, 1);
+  assert.equal(destination.id, 'door');
+  assert.ok(Math.hypot(destination.x - 80, destination.z - 30) - player.radius <= 5.61);
+  assert.ok(Math.hypot(player.x - destination.x, player.z - destination.z) <= .2);
+});
+
 test('a wide friend backs out of an occupied narrow crossing and takes a clear detour', () => {
   const world = { width: 100, depth: 100, margin: 1 };
   const obstacles = [{ x: 35, z: 0, w: 30, d: 24 }, { x: 35, z: 36, w: 30, d: 29 }];
@@ -134,8 +153,8 @@ test('a short queued trip proceeds while another friend searches for an unreacha
 });
 
 test('all unselected friends keep exploring the assembled town within a frame budget', () => {
-  assert.equal(CHARACTERS.length, 71);
-  const players = CHARACTERS.map((character, index) => friend(character.number, FRIEND_STARTS[index].x, FRIEND_STARTS[index].z, getCharacterMetrics(character.number).radius));
+  assert.equal(CHARACTERS.length, 111);
+  const players = CHARACTERS.map((character, index) => friend(character.number, FRIEND_STARTS[index].x, FRIEND_STARTS[index].z, getCharacterMetrics(startingForm(character.number)).radius));
   const active = players.find(p=>p.number===11), original = { ...active }, times = [], choices = players.map(() => new Set());
   const destinations=[...LANDMARKS, PARK_LANDMARK, FOOTBALL_LANDMARK, ...BRIDGE_LANDMARKS, BEACH_LANDMARK];
   const longestTrip=Math.max(...destinations.flatMap(a=>destinations.map(b=>Math.hypot(a.arrival.x-b.arrival.x,a.arrival.z-b.arrival.z))));
@@ -370,4 +389,17 @@ test('a long rectangle keeps strolling when only one roomy destination fits', ()
   const controller=createRoamingController({obstacles:[],world,destinations:[place('open-field',50,50)],random:seeded(27)});
   for(let frame=0;frame<1800;frame++)controller.update([player],null,.1,frame/10);
   assert.ok(controller.stateFor(player).visits>=4,'A single accessible destination must not stop further walking');
+});
+
+test('110 on the outskirts starts at the closer market when both stops are far away', () => {
+  const {x, z} = FRIEND_STARTS[110];
+  const visitor = friend(110, x, z, getCharacterMetrics(110).radius);
+  const players = [visitor, friend(1, 90, 145), friend(2, 70, 125)];
+  const destinations = LANDMARKS.filter(p => ['east-market', 'school'].includes(p.id));
+  const controller = createRoamingController({
+    obstacles: townObstacles, world: WORLD, destinations, random: () => .95,
+  });
+  controller.update(players, players[1], .1, 0);
+  controller.update(players, players[1], .1, 15);
+  assert.equal(controller.stateFor(visitor).id, 'east-market');
 });

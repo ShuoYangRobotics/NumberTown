@@ -4,7 +4,7 @@ import { CHARACTERS, getCharacterDefinition, getCharacterMetrics } from '../dist
 import { getCharacterArrangements, getNextArrangement, createCrazyArrangement, findArrangementPosition } from '../dist/arrangements.js';
 import { createCharacter, getCharacterFaceLayout } from '../dist/characters3d.js';
 import { collides } from '../dist/navigation.js';
-import { Box3 } from '../dist/vendor/three.module.js';
+import { Box3, Vector3 } from '../dist/vendor/three.module.js';
 
 const positionKey = cell => `${cell.x},${cell.y},${cell.z ?? 0}`;
 const styles = cells => cells.map(({ color, outline }) => JSON.stringify([color, outline ?? null])).sort();
@@ -204,7 +204,7 @@ test('chunky castles have four towers and a doorway; bridges have a supported de
   }
 });
 
-test('seeded crazy shapes preserve every cube and stay connected, compact and varied for 0–70', () => {
+test('seeded crazy shapes preserve every cube and stay connected, compact and varied for 0–110', () => {
   const depths = new Set();
   for (const original of CHARACTERS) {
     const geometries = new Set(), ids = new Set();
@@ -241,7 +241,7 @@ test('stable cycling restores original depth, window holes and exact cells; Zero
     assert.equal(getNextArrangement(number, 'missing'), forms[0]);
   }
   assert.equal(getCharacterArrangements(0).length, 1); assert.equal(getCharacterArrangements(0)[0].cells.length, 0);
-  assert.equal(getCharacterArrangements(1).length, 1); assert.equal(getCharacterArrangements(2).length, 2);
+  assert.equal(getCharacterArrangements(1).length, 1); assert.equal(getCharacterArrangements(2).length, 3);
   const cube = getCharacterArrangements(27)[0], windows = getCharacterArrangements(28)[0];
   assert.deepEqual([cube.width, cube.height, cube.depth], [3, 3, 3]);
   assert.equal(new Set(cube.cells.map(cell => cell.z)).size, 3);
@@ -320,7 +320,7 @@ test('placement preserves the caller guard and checks it against the new body at
 
 test('every rendered arrangement retains unit cubes; faces, arms and feet attach to occupied surface cells', () => {
   for (const original of CHARACTERS) {
-    for (const definition of [...getCharacterArrangements(original.number), ...([3, 8, 21, 27, 36, 40, 41, 43, 45, 47, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60].includes(original.number) || original.number>=61 ? [createCrazyArrangement(original.number, 3), createCrazyArrangement(original.number, 17)] : [])]) {
+    for (const definition of [...getCharacterArrangements(original.number), ...([3, 8, 21, 27, 36, 40, 41, 43, 45, 47].includes(original.number) || original.number >= 50 ? [createCrazyArrangement(original.number, 3), createCrazyArrangement(original.number, 17)] : [])]) {
       const label = `${original.number}/${definition.formId}`, model = createCharacter(original.number, { definition });
       const blocks = [];
       model.root.updateMatrixWorld(true);
@@ -358,21 +358,33 @@ test('every rendered arrangement retains unit cubes; faces, arms and feet attach
           assert.ok(occupied.has(positionKey({ x, y, z: patch.z })), `${label}: face patch spans a hole`);
           assert.equal(occupied.has(positionKey({ x, y, z: patch.z + 1 })), false, `${label}: face patch is behind a cube`);
         }
-        assert.ok(center.x >= patch.x - definition.width / 2 && center.x <= patch.x + patch.width - definition.width / 2, `${label}: face center misses its patch`);
-        assert.ok(center.y >= .35 + patch.y && center.y <= .35 + patch.y + patch.height, `${label}: face center is outside its cubes`);
+        // The grid can rotate as one rigid assembly. Check surface joints
+        // in the cube grid's own coordinate system, including angled wings.
+        const inBody = point => model.body.worldToLocal(new Vector3(point.x,point.y,point.z));
+        const localFace = inBody(center);
+        assert.ok(localFace.x >= patch.x - definition.width / 2 && localFace.x <= patch.x + patch.width - definition.width / 2, `${label}: face center misses its patch`);
+        assert.ok(localFace.y >= .35 + patch.y && localFace.y <= .35 + patch.y + patch.height, `${label}: face center is outside its cubes`);
         const attachments = model.root.userData.armAttachments;
         assert.ok(attachments?.length >= 2, `${label}: missing arms`);
         for (const arm of attachments) {
           assert.ok(arm.cell && occupied.has(positionKey(arm.cell)), `${label}: detached arm`);
+          const local = inBody(arm);
+          if (definition.formId === 'spread-wings' && arm.side > 0) {
+            assert.equal(occupied.has(positionKey({ ...arm.cell, y:arm.cell.y-1 })),false,label);
+            close(local.y,arm.cell.y+.35,label);
+            close(local.x,arm.cell.x+.5-definition.width/2,label);
+            continue;
+          }
           assert.equal(occupied.has(positionKey({ ...arm.cell, x: arm.cell.x + arm.side })), false, `${label}: arm emerges inside a neighbor`);
-          close(arm.x, arm.cell.x + (arm.side > 0 ? 1 : 0) - definition.width / 2, `${label}: arm is off the body surface`);
-          assert.ok(arm.y >= .35 + arm.cell.y && arm.y <= 1.35 + arm.cell.y, `${label}: arm pivot outside its cube`);
+          close(local.x, arm.cell.x + (arm.side > 0 ? 1 : 0) - definition.width / 2, `${label}: arm is off the body surface`);
+          assert.ok(local.y >= .35 + arm.cell.y && local.y <= 1.35 + arm.cell.y, `${label}: arm pivot outside its cube`);
         }
         const feet = model.root.userData.footAttachments;
         assert.ok(feet?.length >= 2, `${label}: missing feet`);
         for (const foot of feet) {
           assert.ok(occupied.has(positionKey(foot.cell)), `${label}: foot is attached to empty space`);
-          assert.equal(foot.cell.y, 0, `${label}: foot floats above the ground`);
+          const corner = new Vector3(foot.cell.x-definition.width/2,foot.cell.y+.35,foot.z);
+          close(model.body.localToWorld(corner).y,.35,`${label}: foot floats above the ground`);
         }
         if (definition.height === 1) {
           for (const mood of ['happy', 'excited', 'curious', 'surprised', 'sleepy', 'sad']) {
